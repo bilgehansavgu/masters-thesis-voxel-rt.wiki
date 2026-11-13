@@ -1,6 +1,6 @@
 # Thesis wiki
 
-This wiki is the knowledge base of the master's thesis. The thesis asks how well a compact voxel format from 2012 works on a current GPU with ray tracing hardware. Each page explains one idea and links to the pages it depends on. Later, the pages become the source for the thesis text.
+This wiki is the knowledge base of the master's thesis. The thesis asks how well a compact voxel format works on a current GPU with ray tracing hardware. 
 
 Start with [The thesis question](Thesis-Question), then read the [Roadmap](Roadmap).
 

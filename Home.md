@@ -1,1 +1,69 @@
-Welcome to the masters-thesis-voxel-rt wiki!
+# Thesis wiki
+
+This wiki is the knowledge base of the master's thesis. The thesis asks how well a compact voxel format from 2012 works on a current GPU with ray tracing hardware. Each page explains one idea and links to the pages it depends on. Later, the pages become the source for the thesis text.
+
+Start with [The thesis question](Thesis-Question), then read the [Roadmap](Roadmap).
+
+## How the wiki is organized
+
+| Group | What the pages hold | Thesis chapter |
+|---|---|---|
+| Concepts | One idea each: ray, BVH, brick, run ... | Background |
+| Renderer | How our program works | Design and implementation |
+| Decisions | One choice each: what we chose, why, what we rejected | Design and implementation |
+| Results | One measurement each, with its code version | Evaluation |
+| Lessons | Bugs and surprises that taught us something | Implementation, discussion |
+| Papers | One paper each: summary and citation key | Related work |
+
+## Concepts
+
+Ray tracing:
+- [Ray](Ray), [Hit](Hit), [Ray casting](Ray-Casting)
+- [Axis-aligned bounding box and slab test](Slab-Test)
+- [Acceleration structure](Acceleration-Structure): [BVH](BVH), [Uniform grid and DDA](DDA), [Octree](Octree)
+
+The 2012 format:
+- [Voxel](Voxel), [Brick](Brick), [Primary grid](Primary-Grid), [Run](Run), [Height cell](Height-Cell)
+- [Indirection buffer](Indirection-Buffer), [Voxel attributes](Voxel-Attributes)
+- [Min/max mipmap](Min-Max-Mipmap), [Level of detail](Level-of-Detail)
+
+GPU and Vulkan:
+- [How a GPU runs a program](GPU-Execution), [Vulkan terms](Vulkan-Terms)
+- [Hardware ray tracing](Hardware-Ray-Tracing): [BLAS and TLAS](BLAS-and-TLAS), [Ray query vs ray tracing pipeline](Ray-Query-vs-Pipeline)
+- [GPU timestamp query](Timestamp-Query)
+
+## Renderer
+
+- [Renderer overview](Renderer-Overview), [One frame, step by step](Frame-Pipeline)
+- [Tracer socket](Tracer-Socket), [Plug-in system](Plugin-System), [Tracers](Tracers)
+- [Correctness checks](Correctness-Checks), [Benchmark protocol](Benchmark-Protocol)
+- [Code map](Code-Map), [Build and run](Build-and-Run)
+
+## Decisions
+
+- [Ray queries, not a ray tracing pipeline](Decision-Ray-Queries)
+- [Null tracer as a baseline](Decision-Null-Tracer)
+- [Plug-ins registered by CMake](Decision-CMake-Plugins)
+- [Primitive kinds selected at shader compile time](Decision-Primitive-Kinds)
+- [Each results file names its commit](Decision-Results-Name-Commit)
+
+## Results
+
+- [Step 0: box field](Result-Step0-Box-Field)
+
+## Lessons
+
+- [The AABB layout bug](Lesson-Aabb-Layout)
+- [Include order and clang-format](Lesson-Include-Order)
+
+## Papers
+
+- [Reichl et al. 2012: Hybrid Sample-based Surface Rendering](Paper-Reichl-2012)
+- [Amanatides and Woo 1987: grid traversal](Paper-Amanatides-Woo-1987)
+- [Laine and Karras 2010: sparse voxel octrees](Paper-Laine-Karras-2010)
+
+## Other
+
+- [Open questions for the professor](Open-Questions)
+- [Study path](Study-Path)
+- [How to write wiki pages](Writing-Rules)

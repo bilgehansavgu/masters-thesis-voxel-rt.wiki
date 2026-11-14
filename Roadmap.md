@@ -75,7 +75,5 @@ Done when: a results file exists for each claim in the thesis.
 
 ## To do now
 
-1. Send the [open questions](Open-Questions) to the professor.
-2. Download the Stanford models Dragon and Lucy. Step 1 needs them.
-3. Before step 1 starts, agree on the bit layout of a brick.
-4. ~~Put the code under git, so that each results file names its code version.~~ Done on 2026-11-13.
+1. Download the Stanford models Dragon and Lucy. Step 1 needs them.
+2. Before step 1 starts, agree on the bit layout of a brick.

@@ -18,5 +18,6 @@ The paper also marks **unresolved bricks**: bricks whose triangles are large, wh
 ## In the thesis
 
 - In the hardware tracer, one [BVH](BVH) leaf box holds one brick, and our brick test runs for each candidate box ([Hardware ray tracing](Hardware-Ray-Tracing)).
-- The paper does not give the bit layout of a brick. We must design it before step 1 ([Roadmap](Roadmap)).
-- In code, a brick is a new primitive kind, next to today's plain box ([Plug-in system](Plugin-System)).
+- The paper does not give the bit layout of a brick. We designed two layouts ([Decision: brick layouts](Decision-Brick-Layouts)).
+- In code, a brick layout is an encoding ([Encoding socket](Encoding-Socket)) and a primitive kind of the same name ([Plug-in system](Plugin-System)).
+- The [min/max mipmap](Min-Max-Mipmap) and the [level of detail](Level-of-Detail) copies are not built yet.

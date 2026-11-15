@@ -5,6 +5,11 @@ All paths are under [`Renderer/`](https://github.com/bilgehansavgu/masters-thesi
 | Folder | Job | May use |
 |---|---|---|
 | `src/core` | Data types, scene, camera, statistics, registry | nothing (glm) |
+| `src/mesh` | Triangle mesh, PLY reader | miniply |
+| `src/voxel` | Voxel model, voxelizer, voxel file ([Voxelization](Voxelization)) | mesh |
+| `src/encoding` | The [encoding socket](Encoding-Socket) | core, voxel |
+| `src/encodings/*` | One folder per encoding (`brick2012`: [both layouts](Decision-Brick-Layouts)) | encoding |
+| `src/tools/model` | The tool `thesis_model`: voxelize a mesh, report on the encodings | encodings, metrics |
 | `src/gpu` | Thin Vulkan layer: device, buffers, kernels, timers ([Vulkan terms](Vulkan-Terms)) | Vulkan, vk-bootstrap, VMA, Tracy |
 | `src/tracing` | The [tracer socket](Tracer-Socket), ray and hit lists, GPU scene | core, gpu |
 | `src/tracers/*` | One folder per [tracer](Tracers), with its shader | tracing |
@@ -12,7 +17,7 @@ All paths are under [`Renderer/`](https://github.com/bilgehansavgu/masters-thesi
 | `src/resolve` | Hits to colors | tracing |
 | `src/metrics` | Where numbers go: Tracy, JSON results, system state | core |
 | `src/app` | Window, control panel, presenter, benchmark, [frame pipeline](Frame-Pipeline) | everything |
-| `shared` | Headers that both C++ and shaders include (binding slots) | |
+| `shared` | Headers that both C++ and shaders include (binding slots, bits of the brick format) | |
 | `shaders/common` | Shared GPU formats (`types.slang`) | |
 | `shaders/primitives/<kind>` | What is inside a primitive's box | |
 | `tests` | [Correctness checks](Correctness-Checks) | |

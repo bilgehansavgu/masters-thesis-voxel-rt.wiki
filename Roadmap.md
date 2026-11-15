@@ -6,7 +6,10 @@ The work goes in steps. Each step ends with a result that you can see or measure
 
 ```
 Once for each model (offline):
-  triangle mesh file -> voxelizer -> bricks -> encoder (2012 format) -> scene file
+  triangle mesh file -> voxelizer -> voxel file
+
+When a model is loaded, and when the encoding is switched:
+  voxel file -> encoding (2012 format, two layouts) -> buffers on the GPU
 
 For each frame:
   camera rays -> tracer (hardware or software) -> hits -> shading -> image
@@ -18,13 +21,19 @@ See [Renderer overview](Renderer-Overview) for the frame part, which exists toda
 
 A Vulkan program that traces plain boxes in place of voxel [bricks](Brick). It has three [tracers](Tracers), a window, a [benchmark](Benchmark-Protocol), and [correctness checks](Correctness-Checks). Result: [Step 0: box field](Result-Step0-Box-Field).
 
-## Step 1: build the voxel data
+## Step 1: build the voxel data (done, Dragon missing)
 
-Why: the program has no voxel data. The 2012 format is the subject of the thesis, so it comes first.
+Why: the program had no voxel data. The 2012 format is the subject of the thesis, so it comes first.
 
-What: a tool reads a triangle mesh and turns it into [voxels](Voxel). It groups the voxels into [bricks](Brick) and writes each brick in the 2012 format: [primary grid](Primary-Grid), [runs](Run), [height cells](Height-Cell), [indirection buffer](Indirection-Buffer), [attributes](Voxel-Attributes). The paper does not give the bit layout of a brick, so we must design it.
+What exists:
+- The tool `thesis_model` reads a triangle mesh and writes a voxel file ([Voxelization](Voxelization), [decision on the file](Decision-Voxel-File)).
+- The [encoding socket](Encoding-Socket) with the 2012 format in two bit layouts: attributes next to the heights, and attributes in their own buffer ([Decision: brick layouts](Decision-Brick-Layouts)).
+- A test for every encoding: the decoded voxels equal the input.
+- The renderer loads a voxel file, shows the bricks as boxes, and switches the encoding in the window.
 
-Done when: the tool encodes the Stanford models Dragon and Lucy, and a decode of the file returns the same voxels. A memory report exists for comparison with the paper (about 30 MB for Dragon).
+Result: [Step 1: memory of the encoded Lucy](Result-Step1-Lucy-Memory).
+
+Open: the Dragon model is not on the disk, so the comparison with the 30 MB of the paper is not done. The image shows bricks, not voxels, until step 2.
 
 ## Step 2: trace a ray inside a brick
 
@@ -75,5 +84,7 @@ Done when: a results file exists for each claim in the thesis.
 
 ## To do now
 
-1. Download the Stanford models Dragon and Lucy. Step 1 needs them.
-2. Before step 1 starts, agree on the bit layout of a brick.
+1. Download the Stanford Dragon (the reconstruction, not the scans). Lucy is done.
+2. ~~Before step 1 starts, agree on the bit layout of a brick.~~ Done on 2026-11-15: [two layouts](Decision-Brick-Layouts). A more compact third layout is open.
+3. ~~Commit step 1, then put the commit hash on the step 1 result page.~~ Done on 2026-11-15: commit `7c9e58f`.
+4. ~~Put the code under git, so that each results file names its code version.~~ Done on 2026-11-13.

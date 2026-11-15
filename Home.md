@@ -23,6 +23,7 @@ Ray tracing:
 - [Acceleration structure](Acceleration-Structure): [BVH](BVH), [Uniform grid and DDA](DDA), [Octree](Octree)
 
 The 2012 format:
+- [Voxelization](Voxelization)
 - [Voxel](Voxel), [Brick](Brick), [Primary grid](Primary-Grid), [Run](Run), [Height cell](Height-Cell)
 - [Indirection buffer](Indirection-Buffer), [Voxel attributes](Voxel-Attributes)
 - [Min/max mipmap](Min-Max-Mipmap), [Level of detail](Level-of-Detail)
@@ -36,6 +37,7 @@ GPU and Vulkan:
 
 - [Renderer overview](Renderer-Overview), [One frame, step by step](Frame-Pipeline)
 - [Tracer socket](Tracer-Socket), [Plug-in system](Plugin-System), [Tracers](Tracers)
+- [Encoding socket](Encoding-Socket)
 - [Correctness checks](Correctness-Checks), [Benchmark protocol](Benchmark-Protocol)
 - [Code map](Code-Map), [Build and run](Build-and-Run)
 
@@ -46,10 +48,14 @@ GPU and Vulkan:
 - [Plug-ins registered by CMake](Decision-CMake-Plugins)
 - [Primitive kinds selected at shader compile time](Decision-Primitive-Kinds)
 - [Each results file names its commit](Decision-Results-Name-Commit)
+- [The sampled rule is the default voxelization](Decision-Sampled-Voxelization)
+- [The file on disk holds voxels, not encoded bricks](Decision-Voxel-File)
+- [Two bit layouts for the 2012 brick](Decision-Brick-Layouts)
 
 ## Results
 
 - [Step 0: box field](Result-Step0-Box-Field)
+- [Step 1: memory of the encoded Lucy](Result-Step1-Lucy-Memory)
 
 ## Lessons
 

@@ -10,6 +10,7 @@
 - [Slab test](Slab-Test)
 - [Acceleration structure](Acceleration-Structure)
 - [BVH](BVH) · [DDA](DDA) · [Octree](Octree)
+- [Voxelization](Voxelization)
 - [Voxel](Voxel) · [Brick](Brick)
 - [Primary grid](Primary-Grid) · [Run](Run) · [Height cell](Height-Cell)
 - [Indirection buffer](Indirection-Buffer) · [Attributes](Voxel-Attributes)
@@ -22,6 +23,7 @@
 **Renderer**
 - [Overview](Renderer-Overview) · [Frame](Frame-Pipeline)
 - [Tracer socket](Tracer-Socket) · [Plug-ins](Plugin-System)
+- [Encoding socket](Encoding-Socket)
 - [Tracers](Tracers) · [Correctness](Correctness-Checks)
 - [Benchmark](Benchmark-Protocol) · [Code map](Code-Map)
 - [Build and run](Build-and-Run)

@@ -26,9 +26,9 @@ Each stage is timed on the GPU with [timestamp queries](Timestamp-Query).
 
 ## Two modes
 
-- **Window:** shows the scene. Drag to orbit, Tab switches the tracer, keys 1 to 4 switch the shading view.
+- **Window:** shows the scene. Drag to orbit, Tab switches the tracer, E switches the encoding, keys 1 to 9 switch the view.
 - **Benchmark** (`--benchmark`): no window. Runs the [benchmark protocol](Benchmark-Protocol) and writes one results file per tracer.
 
 ## State
 
-Step 0 is done: the scene is a field of plain boxes in place of voxel [bricks](Brick). See [Roadmap](Roadmap) and [Step 0 result](Result-Step0-Box-Field).
+Step 2 is done: the renderer shows a voxel model in the 2012 format with both tracers. See [Roadmap](Roadmap) and [Step 2 result](Result-Step2-Lucy-First-Timing).

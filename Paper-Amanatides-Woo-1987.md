@@ -10,7 +10,7 @@ The paper gives the standard way to walk a [ray](Ray) through a uniform grid, ce
 
 ## Use in the thesis
 
-- Walking the [primary grid](Primary-Grid) inside a [brick](Brick) (step 2).
-- The first software tracer's grid over the bricks (step 2).
+- The walk across the [primary grid](Primary-Grid) inside a [brick](Brick) ([Brick test](Brick-Test)).
+- The walk of the software tracer through its grid over the bricks ([decision](Decision-Grid-From-Boxes)).
 
 Status: not read yet. Four pages.

@@ -25,6 +25,7 @@ Ray tracing:
 The 2012 format:
 - [Voxelization](Voxelization)
 - [Voxel](Voxel), [Brick](Brick), [Primary grid](Primary-Grid), [Run](Run), [Height cell](Height-Cell)
+- [Brick test](Brick-Test)
 - [Indirection buffer](Indirection-Buffer), [Voxel attributes](Voxel-Attributes)
 - [Min/max mipmap](Min-Max-Mipmap), [Level of detail](Level-of-Detail)
 
@@ -38,7 +39,7 @@ GPU and Vulkan:
 - [Renderer overview](Renderer-Overview), [One frame, step by step](Frame-Pipeline)
 - [Tracer socket](Tracer-Socket), [Plug-in system](Plugin-System), [Tracers](Tracers)
 - [Encoding socket](Encoding-Socket)
-- [Correctness checks](Correctness-Checks), [Benchmark protocol](Benchmark-Protocol)
+- [Correctness checks](Correctness-Checks), [Benchmark protocol](Benchmark-Protocol), [Work counters](Work-Counters)
 - [Code map](Code-Map), [Build and run](Build-and-Run)
 
 ## Decisions
@@ -51,11 +52,15 @@ GPU and Vulkan:
 - [The sampled rule is the default voxelization](Decision-Sampled-Voxelization)
 - [The file on disk holds voxels, not encoded bricks](Decision-Voxel-File)
 - [Two bit layouts for the 2012 brick](Decision-Brick-Layouts)
+- [The normal is read once for each ray](Decision-Attributes-Read-Once)
+- [The software tracer builds its grid from the boxes](Decision-Grid-From-Boxes)
+- [A CPU test of every voxel cube checks the brick test](Decision-Cube-By-Cube-Check)
 
 ## Results
 
 - [Step 0: box field](Result-Step0-Box-Field)
 - [Step 1: memory of the encoded Lucy](Result-Step1-Lucy-Memory)
+- [Step 2: first image and first timing of Lucy](Result-Step2-Lucy-First-Timing)
 
 ## Lessons
 

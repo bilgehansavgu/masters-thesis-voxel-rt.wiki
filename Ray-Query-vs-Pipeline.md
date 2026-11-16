@@ -22,7 +22,7 @@ while (query.Proceed())
 }
 ```
 
-The software tracer calls the same `intersectPrimitive`, but in a plain loop over every box.
+The software tracer calls the same `intersectPrimitive`, for the primitives in the cells of its own grid.
 
 ## Ray tracing pipeline
 

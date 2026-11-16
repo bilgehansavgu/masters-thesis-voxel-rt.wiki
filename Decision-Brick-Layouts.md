@@ -31,7 +31,7 @@ Common to both:
 
 In the split layout, the code finds the normal of a height cell from the row word plus the number of height cells before it in its row.
 
-The one place where every bit is written is [`Brick2012.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shared/include/thesis/shared/Brick2012.h). The encoder and, from step 2 on, the shaders read that file.
+The one place where every bit is written is [`Brick2012.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shared/include/thesis/shared/Brick2012.h). The encoder and the shaders read that file. The shader code for both layouts is on the page [Brick test](Brick-Test).
 
 ## Rejected options
 
@@ -43,5 +43,6 @@ The one place where every bit is written is [`Brick2012.h`](https://github.com/b
 
 - The split layout cannot store a brick whose run data needs more than 16,383 words. The encoder stops with an error for such a brick. A full 3D checkerboard reaches this limit. Scanned surfaces do not come near it.
 - Both layouts are larger than the paper reports: 45 and 56 bits for each voxel on Lucy ([Result: step 1](Result-Step1-Lucy-Memory)). The cells take most of the space. 42 % of the cells are empty, and a height cell uses only 8 of the 16 bits in the split layout.
+- The first timing shows no difference in speed between the two layouts that is larger than the spread of the runs ([Result: step 2](Result-Step2-Lucy-First-Timing)). The split layout is 19 % smaller.
 - Two changes are open for a third encoding: a cell of 8 bits in the split layout, and no storage for empty cells.
 - The primary axis rule of the paper costs little: the best axis for each brick gives 10 % fewer pointer cells on Lucy at 8192 voxels, and pointer cells are under 1 % of all cells there. No switch for the rule exists.

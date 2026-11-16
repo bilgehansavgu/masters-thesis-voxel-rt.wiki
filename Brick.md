@@ -17,7 +17,8 @@ The paper also marks **unresolved bricks**: bricks whose triangles are large, wh
 
 ## In the thesis
 
-- In the hardware tracer, one [BVH](BVH) leaf box holds one brick, and our brick test runs for each candidate box ([Hardware ray tracing](Hardware-Ray-Tracing)).
+- In the hardware tracer, one [BVH](BVH) leaf box holds one brick, and our [brick test](Brick-Test) runs for each candidate box ([Hardware ray tracing](Hardware-Ray-Tracing)).
+- In the software tracer, the bricks are in a uniform grid, and the same brick test runs for each brick on the way of the ray ([decision](Decision-Grid-From-Boxes)).
 - The paper does not give the bit layout of a brick. We designed two layouts ([Decision: brick layouts](Decision-Brick-Layouts)).
 - In code, a brick layout is an encoding ([Encoding socket](Encoding-Socket)) and a primitive kind of the same name ([Plug-in system](Plugin-System)).
 - The [min/max mipmap](Min-Max-Mipmap) and the [level of detail](Level-of-Detail) copies are not built yet.

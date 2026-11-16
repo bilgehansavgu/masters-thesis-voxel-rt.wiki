@@ -18,10 +18,10 @@ At build time, [`ThesisPlugins.cmake`](https://github.com/bilgehansavgu/masters-
 
 ## Add a primitive kind
 
-1. Add `shaders/primitives/<kind>/primitive.slang`. It must follow the contract that the comments in the `box` kind describe.
+1. Add `shaders/primitives/<kind>/primitive.slang`. It must follow the contract that the comments in the `box` kind describe: two functions, `intersectPrimitive` and `primitiveAttributes`.
 2. Add the kind to `THESIS_PRIMITIVE_KINDS`.
 
-Each tracer is then compiled once for each kind. The data of the kind goes in `core::Scene::primitiveData` (bindings 9 to 15); tracers pass these buffers through without knowing what is in them. The 2012 [brick](Brick) will be a new kind. See [Primitive kinds selected at shader compile time](Decision-Primitive-Kinds).
+Each tracer is then compiled once for each kind. The data of the kind goes in `core::Scene::primitiveData` (bindings 9 to 15); tracers pass these buffers through without knowing what is in them. The two layouts of the 2012 [brick](Brick) are two kinds. They share the [brick test](Brick-Test). See [Primitive kinds selected at shader compile time](Decision-Primitive-Kinds).
 
 ## Libraries enforce the direction
 

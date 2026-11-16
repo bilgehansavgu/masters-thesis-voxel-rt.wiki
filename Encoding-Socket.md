@@ -6,7 +6,7 @@ The socket has one rule: decoding the encoded data gives back the input voxels e
 
 ## What an encoding provides
 
-- `encode`: voxel model in, scene out. The scene has one primitive for each [brick](Brick): a box around the filled voxels of the brick, plus the buffers of the encoding.
+- `encode`: voxel model in, scene out. The scene has one primitive for each [brick](Brick): a box around the filled voxels of the brick, plus the buffers of the encoding. The scene also names the grid of the bricks, as a hint for a tracer that builds its own structure.
 - `decode`: scene in, voxel model out. It uses only the buffers.
 - `analyze`: extra numbers for reports that are too slow for every `encode`.
 - A name. The name is also the primitive kind: the folder `shaders/primitives/<name>/` holds the shader code that reads the buffers ([decision](Decision-Primitive-Kinds)).
@@ -26,13 +26,14 @@ The renderer reads a voxel file and keeps the voxel model in memory. It encodes 
 
 A new encoding is a plug-in, like a tracer ([Plug-in system](Plugin-System)). The test, the report tool, the benchmark and the panel find it through the registry.
 
-## State after step 1
+## State after step 2
 
-The shader code of both brick kinds stops at the box of each brick. The image shows the bricks, not the voxels. Step 2 of the [Roadmap](Roadmap) adds the test inside a brick.
+The shader code of both brick kinds runs the [brick test](Brick-Test), so the image shows the voxels. The test is written once. Each encoding of the 2012 format adds four small functions that say where its bits are.
 
 ## In the code
 
 - [`Encoding.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/encoding/include/thesis/encoding/Encoding.h): the socket
 - [`Brick2012Encoding.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/encodings/brick2012/Brick2012Encoding.cpp): both layouts
+- [`brick2012.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shaders/common/brick2012.slang): the brick test that both layouts share
 - [`SceneSetup.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/SceneSetup.cpp): where the renderer encodes
 - [`TestEncodings.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/tests/TestEncodings.cpp): the tests

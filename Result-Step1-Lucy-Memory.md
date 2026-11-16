@@ -48,5 +48,5 @@ Times for Lucy 8192 on the CPU: 3.6 s to voxelize and about 1.5 s to encode in e
 
 ## What it does not show
 
-- Speed. No ray reads the brick data before step 2 of the [Roadmap](Roadmap).
+- Speed. The first timing is on the page [Result: step 2](Result-Step2-Lucy-First-Timing).
 - The Dragon. That model is not on the disk yet.

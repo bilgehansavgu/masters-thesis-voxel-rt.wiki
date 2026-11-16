@@ -23,11 +23,15 @@ The first configure builds the dependencies through vcpkg, which takes a few min
 ```bash
 build/src/app/Release/thesis_renderer.exe                 # window
 build/src/app/Release/thesis_renderer.exe --benchmark     # writes results/<time>_<tracer>.json
+build/src/app/Release/thesis_renderer.exe --model ../Models/lucy-2048.voxels                        # a voxel model
+build/src/app/Release/thesis_renderer.exe --model ../Models/lucy-2048.voxels --screenshot lucy.png  # one frame to a PNG file
 build/src/app/Release/thesis_renderer.exe --list-tracers
 build/src/app/Release/thesis_renderer.exe --help
 ```
 
-Useful options: `--tracer`, `--grid` (box count), `--width`, `--height`, `--repeats`, `--frames`, `--warmup`, `--warmup-max`, `--validation`.
+Useful options: `--tracer`, `--encoding`, `--camera` (yaw, pitch, distance factor), `--view` (1 to 9, for a screenshot), `--grid` (box count), `--width`, `--height`, `--repeats`, `--frames`, `--warmup`, `--warmup-max`, `--validation`.
+
+In the window, Tab switches the tracer, E switches the encoding, and the keys 1 to 9 switch the view.
 
 ## Live profiling
 

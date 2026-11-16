@@ -14,4 +14,4 @@ A flag bit in each cell says which of the two it is.
 
 ## Tracing
 
-A [ray](Ray) is projected onto the grid, and a [DDA](DDA) visits the cells front to back. In each cell the ray is tested against the height value or the runs. A [min/max mipmap](Min-Max-Mipmap) lets the ray skip cells that cannot hold a hit.
+A [ray](Ray) is projected onto the grid, and a [DDA](DDA) visits the cells front to back. In each cell the ray is tested against the height value or the runs. The page [Brick test](Brick-Test) gives the steps as the renderer does them. A [min/max mipmap](Min-Max-Mipmap) lets the ray skip cells that cannot hold a hit. The renderer does not have it yet.

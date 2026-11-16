@@ -6,6 +6,6 @@ To trace a [ray](Ray), start at the root. If the ray misses a node's box, skip t
 
 Since 2018, NVIDIA GPUs have RT cores: circuits that walk a BVH. The program does not build the tree by hand; it gives the GPU a list of boxes and the driver builds the tree. See [Hardware ray tracing](Hardware-Ray-Tracing).
 
-In the thesis, one leaf box holds one [brick](Brick) (step 2). Step 3 tries other box sizes ([Roadmap](Roadmap)).
+In the thesis, one leaf box holds one [brick](Brick). Step 3 tries other box sizes ([Roadmap](Roadmap)).
 
 Related: [Acceleration structure](Acceleration-Structure), [BLAS and TLAS](BLAS-and-TLAS).

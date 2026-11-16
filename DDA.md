@@ -8,7 +8,11 @@ The ray can stop at the first cell that has a [hit](Hit), because all later cell
 
 ## Uses in the thesis
 
-- Inside a [brick](Brick): the ray walks the [primary grid](Primary-Grid) cell by cell (step 2).
-- Over the bricks: the first software tracer uses a plain grid of bricks (step 2), later replaced by a better structure such as an [octree](Octree) (step 3).
+- Inside a [brick](Brick): the ray walks the [primary grid](Primary-Grid) cell by cell, in two axes ([Brick test](Brick-Test)).
+- Over the bricks: the software tracer walks a uniform grid over the boxes of the bricks, in three axes ([decision](Decision-Grid-From-Boxes)). Step 3 compares it with a better structure such as an [octree](Octree).
+
+## The cost of empty cells
+
+A uniform grid has no way to skip empty space. The ray takes one step for each cell on its way, also for an empty cell. The grid over Lucy at 8192 voxels has 150 × 256 × 86 cells, and most of them are empty ([Result: step 2](Result-Step2-Lucy-First-Timing)).
 
 Related: [Acceleration structure](Acceleration-Structure), [Roadmap](Roadmap).

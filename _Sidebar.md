@@ -13,6 +13,7 @@
 - [Voxelization](Voxelization)
 - [Voxel](Voxel) · [Brick](Brick)
 - [Primary grid](Primary-Grid) · [Run](Run) · [Height cell](Height-Cell)
+- [Brick test](Brick-Test)
 - [Indirection buffer](Indirection-Buffer) · [Attributes](Voxel-Attributes)
 - [Min/max mipmap](Min-Max-Mipmap) · [LoD](Level-of-Detail)
 - [GPU execution](GPU-Execution) · [Vulkan terms](Vulkan-Terms)
@@ -25,6 +26,7 @@
 - [Tracer socket](Tracer-Socket) · [Plug-ins](Plugin-System)
 - [Encoding socket](Encoding-Socket)
 - [Tracers](Tracers) · [Correctness](Correctness-Checks)
+- [Work counters](Work-Counters)
 - [Benchmark](Benchmark-Protocol) · [Code map](Code-Map)
 - [Build and run](Build-and-Run)
 

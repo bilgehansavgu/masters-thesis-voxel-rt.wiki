@@ -35,13 +35,20 @@ Result: [Step 1: memory of the encoded Lucy](Result-Step1-Lucy-Memory).
 
 Open: the Dragon model is not on the disk, so the comparison with the 30 MB of the paper is not done. The image shows bricks, not voxels, until step 2.
 
-## Step 2: trace a ray inside a brick
+## Step 2: trace a ray inside a brick (done)
 
 Why: this step gives the first image of a real model, and the first comparison that means something, because each ray now does real work.
 
-What: the brick test. The ray walks across the [primary grid](Primary-Grid) one cell at a time with a [DDA](DDA). In each cell, the code tests the ray against the [runs](Run) of that column. The software tracer also gets a plain [uniform grid](DDA) over the bricks, because a test of each brick for each ray is too slow.
+What exists:
+- The [brick test](Brick-Test): the ray walks the [primary grid](Primary-Grid) with a [DDA](DDA) and tests the [height cells](Height-Cell) and [runs](Run). It is written once for both bit layouts.
+- The stored normal reaches the image. Each ray reads it once ([decision](Decision-Attributes-Read-Once)).
+- The software tracer has a [uniform grid](DDA) over the boxes of the bricks ([decision](Decision-Grid-From-Boxes)).
+- Tests that compare the tracers with an independent CPU method and with hand-computed rays ([decision](Decision-Cube-By-Cube-Check)).
+- [Work counters](Work-Counters): how many bricks, cells and runs a ray needs.
 
-Done when: both tracers show the same image of the model, the tests pass, and a first timing exists.
+Result: [Step 2: first image and first timing of Lucy](Result-Step2-Lucy-First-Timing). Both tracers show the same image. The hardware tracer is 2 to 5 times faster above the floor, because the plain grid of the software tracer steps through empty space.
+
+Open: the numbers are from uncommitted code and from a laptop with other programs open. They must be measured again.
 
 ## Step 3: make each tracer as fast as possible
 
@@ -84,7 +91,7 @@ Done when: a results file exists for each claim in the thesis.
 
 ## To do now
 
-1. Download the Stanford Dragon (the reconstruction, not the scans). Lucy is done.
-2. ~~Before step 1 starts, agree on the bit layout of a brick.~~ Done on 2026-11-15: [two layouts](Decision-Brick-Layouts). A more compact third layout is open.
-3. ~~Commit step 1, then put the commit hash on the step 1 result page.~~ Done on 2026-11-15: commit `7c9e58f`.
-4. ~~Put the code under git, so that each results file names its code version.~~ Done on 2026-11-13.
+1. ~~Commit step 2.~~ Done on 2026-11-16: commit `529dbfd`. The numbers of the [step 2 result page](Result-Step2-Lucy-First-Timing) must still be measured again from committed code, with no other program open.
+2. Find out why the first repeats of the first tracer are slow on Lucy 8192. The step 3 table needs a spread of a few percent.
+3. Download the Stanford Dragon (the reconstruction, not the scans). Lucy is done.
+4. A more compact third bit layout is open ([Decision: brick layouts](Decision-Brick-Layouts)).

@@ -25,13 +25,16 @@ build/src/app/Release/thesis_renderer.exe                 # window
 build/src/app/Release/thesis_renderer.exe --benchmark     # writes results/<time>_<tracer>.json
 build/src/app/Release/thesis_renderer.exe --model ../Models/lucy-2048.voxels                        # a voxel model
 build/src/app/Release/thesis_renderer.exe --model ../Models/lucy-2048.voxels --screenshot lucy.png  # one frame to a PNG file
+build/src/app/Release/thesis_renderer.exe --model ../Models/lucy-2048.voxels --screenshot ray.png --inspect 960 540  # also prints every step of one ray
+build/src/app/Release/thesis_renderer.exe --model ../Models/lucy-2048.voxels --self-test --validation              # uses every control of the window once
+python scripts/run_benchmarks.py scripts/ablation_step3.json                                                          # the whole step 3 ablation, one table
 build/src/app/Release/thesis_renderer.exe --list-tracers
 build/src/app/Release/thesis_renderer.exe --help
 ```
 
-Useful options: `--tracer`, `--encoding`, `--camera` (yaw, pitch, distance factor), `--view` (1 to 9, for a screenshot), `--grid` (box count), `--width`, `--height`, `--repeats`, `--frames`, `--warmup`, `--warmup-max`, `--validation`.
+Useful options: `--tracer`, `--encoding`, `--brick-size` (8, 16 or 32), `--camera` (yaw, pitch, distance factor), `--view` (1 to 12, for a screenshot), `--inspect` (x y of a pixel), `--grid` (box count), `--width`, `--height`, `--repeats`, `--frames`, `--warmup`, `--warmup-max`, `--validation`.
 
-In the window, Tab switches the tracer, E switches the encoding, and the keys 1 to 9 switch the view.
+In the window, Tab switches the tracer, E the encoding, B the brick size (with Shift: the one before). The keys 1 to 9, 0, - and = switch the view. M measures every tracer at the current camera. R resets the camera. A right click on the image starts the [ray inspector](Measuring#ray-inspector), Esc stops it.
 
 ## Live profiling
 

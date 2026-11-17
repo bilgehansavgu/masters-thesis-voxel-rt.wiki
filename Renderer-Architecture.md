@@ -12,7 +12,9 @@ Thesis chapter: design and implementation.
 EVERY FRAME
   camera rays -> [ TRACER SOCKET ] -> hits -> shading -> screen
                    |- hardware   Vulkan ray queries walk a GPU-built BVH
-                   |- software   compute shader, our own search structure
+                   |- software_grid     compute shader, our own uniform grid
+                   |- software_octree   compute shader, our own sparse octree
+                   |- software_bvh      compute shader, our own binary BVH
                    |- null       baseline: moves rays and hits, searches nothing
                    '- (later)    OptiX, ray tracing pipeline, ...
 ```
@@ -21,7 +23,7 @@ Each stage is timed on the GPU with [timestamp queries](Measuring#timestamp-quer
 
 The renderer has two modes:
 
-- **Window:** shows the scene. Drag to orbit, Tab switches the tracer, E switches the encoding, keys 1 to 9 switch the view.
+- **Window:** shows the scene. Drag to orbit, Tab switches the tracer, E the encoding, B the brick size, keys 1 to 9, 0, - and = switch the view. A right click starts the [ray inspector](Measuring#ray-inspector).
 - **Benchmark** (`--benchmark`): no window. Runs the [benchmark protocol](Measuring#benchmark-protocol) and writes one results file per tracer.
 
 State: step 2 is done. The renderer shows a voxel model in the 2012 format with both tracers ([Roadmap](Roadmap), [Results: step 2](Results#step-2-first-image-and-first-timing-of-lucy)).
@@ -35,7 +37,7 @@ State: step 2 is done. The renderer shows a voxel model in the 2012 format with 
 3. **Barrier.** The next step waits until all rays are written ([Vulkan terms](GPU-and-Hardware-RT#vulkan-terms)).
 4. **Trace (timed).** The active tracer reads the rays and writes one [hit](Ray-Tracing-Basics#hit) of 16 bytes per ray. This is the only step that differs between tracers, and the number the thesis is about. See [Tracer socket](#tracer-socket).
 5. **Barrier.** The next step waits until all hits are written.
-6. **Shade (timed, window only).** Each hit becomes a color. The keys 1 to 5 select the view: lit with the stored normal, distance, object id, stored normal, lit with the voxel face. The keys 6 to 9 show the [work counters](Measuring#work-counters). For these views the tracer runs its counting variant, so the trace time of such a frame is not a result. Code: [`shade.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/resolve/shaders/shade.slang), [`shade_work.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/resolve/shaders/shade_work.slang).
+6. **Shade (timed, window only).** Each hit becomes a color. The keys 1 to 5 select the view: lit with the stored normal, distance, object id, stored normal, lit with the voxel face. The keys 6 to 9, 0, - and = show the [work counters](Measuring#work-counters). For these views the tracer runs its counting variant, so the trace time of such a frame is not a result. Code: [`shade.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/resolve/shaders/shade.slang), [`shade_work.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/resolve/shaders/shade_work.slang).
 7. **Show (window only).** Copy the image to the window, draw the control panel (Dear ImGui) on top, and present it. Code: [`Presenter.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/Presenter.cpp), [`Gui.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/Gui.cpp).
 
 The benchmark runs steps 1 to 5 only. The option `--screenshot` runs steps 1 to 6 once and writes the image to a PNG file.
@@ -74,12 +76,12 @@ Each tracer plugs into the tracer socket and lives in its own folder under [`src
 | Name | What it does | Shader |
 |---|---|---|
 | `hardware` | Builds a [BLAS and TLAS](GPU-and-Hardware-RT#blas-and-tlas) and walks them with ray queries ([Hardware ray tracing](GPU-and-Hardware-RT#hardware-ray-tracing)). | [`trace_hardware.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/hardware/shaders/trace_hardware.slang) |
-| `software` | Walks its own uniform grid over the boxes of the primitives, in a compute shader ([Grid tracer](Software-Tracers#grid-tracer)). | [`trace_software.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software/shaders/trace_software.slang) |
+| `software_grid` | Walks its own uniform grid over the boxes of the primitives, in a compute shader ([Grid tracer](Software-Tracers#grid-tracer)). | [`trace_software_grid.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software_grid/shaders/trace_software_grid.slang) |
+| `software_octree` | Walks its own sparse octree ([Octree tracer](Software-Tracers#octree-tracer)). | [`trace_software_octree.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software_octree/shaders/trace_software_octree.slang) |
+| `software_bvh` | Walks its own binary BVH, built with the binned SAH on the CPU ([BVH tracer](Software-Tracers#bvh-tracer)). | [`trace_software_bvh.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software_bvh/shaders/trace_software_bvh.slang) |
 | `null` | Reads each ray and writes "no hit". Its time is the fixed cost that every tracer pays ([null tracer](Measuring#decision-null-tracer-as-floor)). | [`trace_null.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/null/shaders/trace_null.slang) |
 
-Step 3 renames `software` to `software_grid` and adds `software_octree` and `software_bvh` ([Software tracers](Software-Tracers)). That code is not on `main` yet.
-
-All tracers that find hits call the same primitive test for each candidate primitive. For a voxel model that is the brick test. Each also has a counting variant for the work counters.
+All tracers that find hits call the same primitive test for each candidate primitive. For a voxel model that is the brick test. Each also has a counting variant for the [work counters](Measuring#work-counters) and the [ray log](Measuring#ray-inspector). The shared part of every tracer (its bindings, and loading the timed or the counting variant of its shader) is `tracing::TraceKernels` ([`TraceKernels.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracing/TraceKernels.cpp)), so a tracer names only its own buffers.
 
 Planned: a ray tracing pipeline tracer and an OptiX tracer, both in step 5 ([decision](GPU-and-Hardware-RT#decision-pipeline-tracer-in-step-5)).
 
@@ -142,21 +144,22 @@ All paths are under [`Renderer/`](https://github.com/bilgehansavgu/masters-thesi
 |---|---|---|
 | `src/core` | Data types, scene, camera, statistics, registry | nothing (glm) |
 | `src/mesh` | Triangle mesh, PLY reader | miniply |
-| `src/voxel` | Voxel model, voxelizer, voxel file ([Voxelization](The-2012-Format#voxelization)) | mesh |
+| `src/voxel` | Voxel model, voxelizer, voxel file ([Voxelization](The-2012-Format#voxelization)), regrouping into another brick size | mesh |
 | `src/encoding` | The [encoding socket](#encoding-socket) | core, voxel |
-| `src/encodings/*` | One folder per encoding (`brick2012`: [both layouts](The-2012-Format#bit-layouts)) | encoding |
+| `src/encodings/*` | One folder per encoding (`brick2012`: [both layouts](The-2012-Format#bit-layouts), each with and without the [min/max mipmap](The-2012-Format#minmax-mipmap)) | encoding |
 | `src/tools/model` | The tool `thesis_model`: voxelize a mesh, report on the encodings | encodings, metrics |
 | `src/gpu` | Thin Vulkan layer: device, buffers, kernels, timers ([Vulkan terms](GPU-and-Hardware-RT#vulkan-terms)) | Vulkan, vk-bootstrap, VMA, Tracy |
-| `src/tracing` | The [tracer socket](#tracer-socket), ray and hit lists, GPU scene | core, gpu |
+| `src/tracing` | The [tracer socket](#tracer-socket), ray and hit lists, GPU scene, the shared part of every tracer (`TraceKernels`), the [ray log](Measuring#ray-inspector) buffer | core, gpu |
 | `src/tracers/*` | One folder per [tracer](#tracers), with its shader and its search structure | tracing |
 | `src/workloads` | Ray generators (camera rays now, shadow rays later) | tracing |
 | `src/resolve` | Hits to colors | tracing |
 | `src/metrics` | Where numbers go: Tracy, JSON results, system state | core |
-| `src/app` | Window, control panel, presenter, benchmark, [frame pipeline](#one-frame-step-by-step) | everything |
-| `shared` | Headers that both C++ and shaders include (binding slots, bits of the brick format, bits of a hit) | |
-| `shaders/common` | Shader code that several shaders share: formats (`types.slang`), the [brick test](The-2012-Format#brick-test) (`brick2012.slang`), the closest hit of a ray (`closest.slang`), the [work counters](Measuring#work-counters) (`work.slang`), normals | |
+| `src/app` | Window, control panel with the [ray inspector](Measuring#ray-inspector), presenter, benchmark, [frame pipeline](#one-frame-step-by-step) | everything |
+| `shared` | Headers that both C++ and shaders include (binding slots, bits of the brick format, bits of a hit, octree and BVH nodes, the ray log) | |
+| `shaders/common` | Shader code that several shaders share: formats (`types.slang`), the [brick test](The-2012-Format#brick-test) (`brick2012.slang`), the two bit layouts (`brick2012_inline.slang`, `brick2012_split.slang`), the stored mipmap (`brick2012_mipmap.slang`), the closest hit of a ray (`closest.slang`), the [work counters](Measuring#work-counters) and the ray log (`work.slang`), normals | |
 | `shaders/primitives/<kind>` | What is inside a primitive's box. For a brick layout: where its bits are | |
 | `tests` | [Correctness checks](Measuring#correctness-checks) | |
+| `scripts` | The [benchmark runner](Measuring#benchmark-runner) and its plans | |
 | `cmake` | Build helpers: plug-in registration, shader compilation, formatting, git info | |
 
 **Reading order.** Start with the data, then the GPU programs, then the C++ that drives them. Leave `src/gpu` for last.
@@ -168,7 +171,7 @@ All paths are under [`Renderer/`](https://github.com/bilgehansavgu/masters-thesi
 5. [`primitive.slang` (box)](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shaders/primitives/box/primitive.slang): the slab test.
 6. [`closest.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shaders/common/closest.slang): what every tracer does with a candidate primitive.
 7. [`brick2012.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shaders/common/brick2012.slang): the brick test. Read it with [`Brick2012.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shared/include/thesis/shared/Brick2012.h).
-8. [`trace_software.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software/shaders/trace_software.slang): the walk through the uniform grid.
+8. [`trace_software_grid.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software_grid/shaders/trace_software_grid.slang): the walk through the uniform grid. The octree and the BVH tracer have the same form.
 9. [`trace_hardware.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/hardware/shaders/trace_hardware.slang): the ray query loop ([Ray query or pipeline](GPU-and-Hardware-RT#ray-query-or-ray-tracing-pipeline)).
 10. [`HardwareTracer.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/hardware/HardwareTracer.cpp): building the BLAS and TLAS.
 11. [`Tracer.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracing/include/thesis/tracing/Tracer.h): the socket.

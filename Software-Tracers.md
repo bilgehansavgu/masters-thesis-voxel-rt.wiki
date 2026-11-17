@@ -4,7 +4,7 @@ A software tracer finds the hits of rays with a search structure that we build o
 
 Thesis chapter: design and implementation.
 
-> **State.** Step 2 built the grid tracer, named `software`. Step 3 renames it to `software_grid` and adds `software_octree` and `software_bvh`. The step 3 code is not on `main` yet, so some code links on this page do not work yet.
+> **State.** Step 2 built the grid tracer, then named `software`. Step 3 renamed it to `software_grid` and added `software_octree` and `software_bvh`. The step 3 ablation compares all three. Its clean run is still open ([Roadmap](Roadmap#step-3-make-each-tracer-as-fast-as-possible)). Each tracer counts its steps through its structure (structure steps), and the [ray inspector](Measuring#ray-inspector) lists them for one ray.
 
 **On this page:** [Why three structures](#why-three-structures) · [Grid tracer](#grid-tracer) · [Octree tracer](#octree-tracer) · [BVH tracer](#bvh-tracer) · [Decisions](#decisions)
 
@@ -24,7 +24,7 @@ A scene can carry one hint: a regular grid in which every primitive lies inside 
 
 The grid is built on the CPU when the scene is loaded. The build time and the memory go into the results file. The reasons are in the [decision](#decision-grid-from-boxes).
 
-Code (step 2): [`UniformGrid.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software/UniformGrid.cpp), [`trace_software.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software/shaders/trace_software.slang). Step 3 moves them to `src/tracers/software_grid/`.
+Code: [`UniformGrid.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software_grid/UniformGrid.cpp), [`trace_software_grid.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software_grid/shaders/trace_software_grid.slang). The grid has at most 2^26 cells; the tracer refuses a larger scene.
 
 ## Octree tracer
 
@@ -95,7 +95,7 @@ Status: accepted for step 2. Step 3 compares it with other structures. · Date: 
 
 ### Decision: octree design
 
-Status: accepted · Date: 2026-11-16 · Step 3 work, not on `main` yet
+Status: accepted · Date: 2026-11-16
 
 **Context.** The uniform grid takes one step for each cell on the way of a ray, also for an empty cell. On Lucy at 8192 voxels most of the 150 × 256 × 86 cells are empty ([Results: step 2](Results#step-2-first-image-and-first-timing-of-lucy)). Step 3 of the [Roadmap](Roadmap) needs a structure of our own that crosses empty space in a few steps. [Reichl et al. 2012](Related-Work#reichl-et-al-2012) use an [octree](Ray-Tracing-Basics#octree) over the bricks for their own ray caster. So the octree is the structure of the paper.
 
@@ -118,7 +118,7 @@ Status: accepted · Date: 2026-11-16 · Step 3 work, not on `main` yet
 
 ### Decision: own BVH builder
 
-Status: accepted · Date: 2026-11-16 · Step 3 work, not on `main` yet
+Status: accepted · Date: 2026-11-16
 
 **Context.** The hardware tracer walks a BVH that the GPU builds. The grid and the octree are other kinds of structure. So a difference in speed between them and the hardware tracer has two possible causes: the kind of structure, or the ray tracing hardware. A BVH of our own, walked in plain shader code, separates the two. It is the same kind of structure as the one in the hardware. The two differ in who builds the tree and who walks it.
 

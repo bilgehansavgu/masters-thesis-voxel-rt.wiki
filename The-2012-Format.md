@@ -53,7 +53,8 @@ Coarser copies of the bricks form the [level of detail](#level-of-detail) hierar
 - In the software tracers, the same brick test runs for each brick on the way of the ray ([Software tracers](Software-Tracers)).
 - The paper does not give the bit layout of a brick. We designed two layouts ([Bit layouts](#bit-layouts)).
 - In code, a brick layout is an encoding ([Encoding socket](Renderer-Architecture#encoding-socket)) and a primitive kind of the same name ([Plug-in system](Renderer-Architecture#plug-in-system)).
-- The min/max mipmap and the level of detail copies are not built yet.
+- The min/max mipmap is built ([Min/max mipmap](#minmax-mipmap)). The level of detail copies are not built yet.
+- A brick has 8, 16 or 32 voxels along each side. The voxel file stores one size. `voxel::rebrick` regroups the voxels into another size before the encoding, and the option `--brick-size` or the key B in the window picks it ([decision](#decision-brick-size-is-the-box-size)). Code: [`Rebrick.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/voxel/Rebrick.cpp).
 
 ## Primary grid
 
@@ -176,15 +177,36 @@ A third layout needs only these four functions. Code: [`brick2012_inline/primiti
 
 The tests for these cases are in [Correctness checks](Measuring#correctness-checks).
 
-**Not built yet.** The ray visits every cell on its way, also the empty cells. The min/max mipmap that skips empty regions is step 3 of the [Roadmap](Roadmap). The [work counters](Measuring#work-counters) show how many cells a ray visits.
+**Without a mipmap** the ray visits every cell on its way, also the empty cells. That is the walk of [Amanatides and Woo 1987](Related-Work#amanatides-and-woo-1987). With a mipmap the same walk skips squares of cells ([Min/max mipmap](#minmax-mipmap)). The [work counters](Measuring#work-counters) and the [ray inspector](Measuring#ray-inspector) show how many cells a ray visits.
 
 ## Min/max mipmap
 
-A min/max mipmap is a stack of smaller and smaller 2D grids over the primary grid of a brick. Each cell of a coarser level stores the lowest and the highest height found in the 2 × 2 cells below it.
+A min/max mipmap is a stack of smaller and smaller 2D grids over the primary grid of a brick. Each cell of a coarser level stores the lowest and the highest filled voxel in the square of cells below it.
 
-A ray checks a coarse cell first. If the ray passes completely above the maximum or completely below the minimum of that cell, no voxel in the cell can be hit, and the ray skips all the fine cells under it at once.
+A ray checks a coarse cell first. If the ray passes completely above the highest or completely below the lowest voxel of that square, no voxel in the square can be hit, and the ray skips all the cells of the square at once. Source: the paper, section 4.1.
 
-The paper builds one such stack per brick in the preprocess. In the thesis, this is part of step 3 ([Roadmap](Roadmap)). Source: the paper, section 4.1.
+**In the thesis.** Two encodings have a mipmap: `brick2012_inline_mip` and `brick2012_split_mip`. They are the two [bit layouts](#bit-layouts) with one more buffer, and nothing else changes ([decision](#decision-mipmap-as-two-more-encodings)).
+
+- **Levels.** A cell of level L covers a square of 2^L × 2^L cells of the primary grid. Level 0 is the primary grid itself. The mipmap stores the levels 1 to log2(N) − 1, so the top level has 2 × 2 cells. A brick of 32 has the levels 1 to 4 (squares of 2, 4, 8 and 16 cells), 340 cells in all.
+- **One cell.** 16 bits: the lowest filled voxel in bits 0 to 5, the highest in bits 6 to 11. An empty square has lowest 63 and highest 0.
+- **Place.** Every brick has the same number of cells, (N² − 4) / 3, level 1 first. So the cells of brick b start at b × (N² − 4) / 3, and the brick table needs no new field. The buffer is at binding 14.
+- **Cost.** 680 bytes for each brick of 32 ([Results](Results) has the memory of Lucy).
+
+Bits: [`Brick2012.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shared/include/thesis/shared/Brick2012.h). Encoder: [`Brick2012Encoding.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/encodings/brick2012/Brick2012Encoding.cpp). Reader: [`brick2012_mipmap.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shaders/common/brick2012_mipmap.slang).
+
+**The walk with a mipmap.** It looks at one square at a time. It starts at the top level.
+
+1. At a level above 0, read the mipmap cell of the square. If the ray passes by, leave the square in one step. Otherwise go one level down, to the smaller square that the ray is in.
+2. At level 0, test the column as in the [brick test](#brick-test).
+3. After it left a square, go on with the largest square that begins at the border that the ray crossed. The highest bit in which the old and the new cell number differ gives its level.
+
+The distance of each border comes from one formula, and the distances never go back. So the walk with a mipmap visits the cells of the walk without one, in the same order, except the cells under a square that it skipped. Every encoding gives the same hits. A test compares the encodings ray by ray ([Correctness checks](Measuring#correctness-checks)).
+
+**What it costs.** On Lucy, the walk with the mipmap takes fewer steps, but the trace is 10 to 15 % slower. Each mipmap step waits longer for memory than a step through the cells. The measurements, the checks and the open questions are in [Lessons](Lessons#the-mipmap-did-not-make-the-walk-faster).
+
+**What it shows.** View 12 of the window (key =) colours each ray by the largest square that the walk skipped for it. The ray inspector lists each square with its lowest and highest voxel, and whether the ray skipped it ([Ray inspector](Measuring#ray-inspector)).
+
+![The largest mipmap square that each ray skipped, Lucy at 2048 voxels, octree tracer. Orange: 16 x 16 cells, yellow: 8 x 8, green: 4 x 4, blue: 2 x 2](images/step3-largest-skipped-square.png)
 
 ## Level of detail
 
@@ -286,7 +308,7 @@ Code: [`closest.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt
 
 ### Decision: no third layout in step 3
 
-Status: accepted · Date: 2026-11-16 · Step 3 work, not on `main` yet
+Status: accepted · Date: 2026-11-16
 
 **Context.** The [two bit layouts](#decision-two-bit-layouts) leave two changes open for a more compact third layout: a cell of 8 bits, and no storage for empty cells. Both layouts of today are larger than the paper reports. Step 3 of the [Roadmap](Roadmap) is about speed: each tracer as fast as possible, then an ablation table.
 
@@ -306,3 +328,43 @@ Status: accepted · Date: 2026-11-16 · Step 3 work, not on `main` yet
 - The memory numbers of step 3 are the numbers of step 1, plus the mipmap buffer.
 - The compact layout stays on the list "To do now" of the roadmap.
 - A third layout provides the four functions of a bit layout and nothing else ([Brick test](#brick-test)). The mipmap is independent of the layout, so a third layout gets it without more code.
+
+### Decision: mipmap as two more encodings
+
+Status: accepted · Date: 2026-11-17
+
+**Context.** Step 3 measures what the [min/max mipmap](#minmax-mipmap) changes. The ablation needs the same model with and without it, for each [bit layout](#bit-layouts) and each tracer.
+
+**Decision.** The mipmap is part of the encoding. Two encodings have it: `brick2012_inline_mip` and `brick2012_split_mip`. Each is a bit layout plus one more buffer. The walk is written once, as a function of the bit layout and the mipmap (`intersectBrick<Layout, Mipmap>` in [`brick2012.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shaders/common/brick2012.slang)). For an encoding without a mipmap the top level is the constant 0, and the compiler removes the mipmap part of the walk.
+
+**Rejected:**
+
+- *A switch at run time.* One encoding with the mipmap buffer, and a flag that says whether the walk reads it. The shader then has the code for both walks, also when the flag is off, and the timed walk without mipmap is no longer the plain walk.
+- *A second walk for the mipmap.* Two walks can drift apart. With one walk, the encodings give the same hits by construction, and the test compares them ray by ray.
+- *The mipmap inside the cell buffer.* It changes the place of every cell, so the two layouts would differ in more than one buffer.
+
+**Consequences:**
+
+- Four encodings in place of two: each tracer shader is compiled 4 + 1 times (with the box kind), in a timed and a counting variant.
+- A third bit layout gets the mipmap with no more code.
+- The plain walk now computes the far border of a square from one formula. The walk without mipmap is the same shader code with the mipmap part removed by the compiler.
+- On Lucy the mipmap walk is slower than the walk without it ([Lessons](Lessons#the-mipmap-did-not-make-the-walk-faster)). Both stay in the program, so the ablation can show the difference.
+
+### Decision: brick size is the box size
+
+Status: accepted · Date: 2026-11-16
+
+**Context.** Every tracer searches boxes, and one box holds one brick. The size of the boxes changes the work of both parts: smaller boxes mean more boxes for the search structure, and fewer cells for the brick test. The ablation of step 3 needs other box sizes.
+
+**Decision.** Another box size is another brick size: 8, 16 or 32 voxels along each side. `voxel::rebrick` regroups the voxels of a model before the encoding. The voxels and their normals stay the same; a test checks that every voxel is in the new bricks, and that a round trip gives the same bricks back.
+
+**Rejected:**
+
+- *Several bricks in one box.* A box then holds a list of bricks. That is a new primitive kind, and the tracers would test bricks that the ray misses.
+- *A new voxel file for each size.* It works, but each file is 30 to 500 MB, and the voxelization would have to run again for each size. Regrouping takes a few seconds.
+
+**Consequences:**
+
+- Bricks of 8 give many boxes. Lucy at 8192 voxels with bricks of 8 has 600 × 1024 × 344 brick cells: the grid tracer refuses it (more than 2^26 cells), and the octree is at its limit of 1,024 cells along one side.
+- A mipmap of a brick of 8 has only 2 levels.
+- `scene.brick_size` is in every results file.

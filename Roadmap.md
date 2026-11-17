@@ -62,6 +62,16 @@ What:
 
 Done when: a table shows the effect of each change alone (an ablation).
 
+What was built (commit `12d992c`):
+- The min/max mipmap as two more encodings, `brick2012_inline_mip` and `brick2012_split_mip`, with one walk for all four encodings ([decision](The-2012-Format#decision-mipmap-as-two-more-encodings)).
+- The tracers `software_grid`, `software_octree` and `software_bvh` ([Software tracers](Software-Tracers)).
+- Other box sizes as other brick sizes: 8, 16 and 32 voxels ([decision](The-2012-Format#decision-brick-size-is-the-box-size)).
+- A warm-up of at least 10 s: the spread between repeats went from up to 60 % to about 1 % ([decision](Measuring#decision-warm-up-of-at-least-10-seconds)).
+- Views of the work of each ray, live averages, and the [ray inspector](Measuring#ray-inspector), which lists every step of one ray.
+- The [benchmark runner](Measuring#benchmark-runner), which runs the whole ablation and writes one table.
+
+Result: open. The first ablation run of 2026-11-17 had Unreal Engine open, so its times are not thesis numbers. A clean run must follow. The first measurements show that the mipmap makes the walk slower on Lucy ([Lessons](Lessons#the-mipmap-did-not-make-the-walk-faster)).
+
 ## Step 4: level of detail
 
 Why: far parts of a model cover few pixels, so full detail there costs time and adds nothing to the image.
@@ -92,7 +102,7 @@ Done when: a results file exists for each claim in the thesis.
 ## To do now
 
 1. ~~Commit step 2.~~ Done on 2026-11-16: commit `529dbfd`. The numbers of the [step 2 result page](Results#step-2-first-image-and-first-timing-of-lucy) must still be measured again from committed code, with no other program open.
-2. Find out why the first repeats of the first tracer are slow on Lucy 8192. The step 3 table needs a spread of a few percent.
+2. ~~Find out why the first repeats of the first tracer are slow on Lucy 8192.~~ Done: the driver runs a new shader slower for about 5 s ([Lessons](Lessons#the-driver-replaces-a-new-shader)). The warm-up now covers it.
 3. Download the Stanford Dragon (the reconstruction, not the scans). Lucy is done.
 4. A more compact third bit layout is open ([Decision: brick layouts](The-2012-Format#decision-two-bit-layouts)).
 

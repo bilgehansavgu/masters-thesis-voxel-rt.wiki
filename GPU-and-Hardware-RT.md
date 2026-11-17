@@ -119,7 +119,7 @@ Status: accepted · Date: 2026-11-10
 
 ### Decision: pipeline tracer in step 5
 
-Status: accepted · Date: 2026-11-16 · Step 3 work, not on `main` yet
+Status: accepted · Date: 2026-11-16
 
 **Context.** The first [Roadmap](Roadmap) put a second hardware tracer into step 3: a ray tracing pipeline with intersection shaders. Step 3 also got two new software tracers, the min/max mipmap and the brick sizes.
 

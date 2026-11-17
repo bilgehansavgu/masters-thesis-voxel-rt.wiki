@@ -22,7 +22,7 @@ Scope:
 
 ## Where the work stands
 
-Steps 0 to 2 of the [Roadmap](Roadmap) are done: the renderer shows Lucy in the 2012 format with both tracers, and the first timing exists ([Results](Results)). Step 3 (make each tracer as fast as possible) is in progress.
+Steps 0 to 2 of the [Roadmap](Roadmap) are done, and step 3 is built. The renderer shows Lucy in four encodings of the 2012 format (two bit layouts, each with and without the min/max mipmap), with the hardware tracer and three software tracers (grid, octree, BVH). A clean run of the step 3 ablation is still open ([Roadmap](Roadmap#step-3-make-each-tracer-as-fast-as-possible)). The window shows the work of each ray, and the ray inspector lists every step of one ray ([Measuring](Measuring#ray-inspector)). Step 4 (level of detail) is next.
 
 ## Pages
 
@@ -36,7 +36,7 @@ Steps 0 to 2 of the [Roadmap](Roadmap) are done: the renderer shows Lucy in the 
 | [Renderer architecture](Renderer-Architecture) | One frame, the sockets, the tracers, the code map | Design and implementation |
 | [Software tracers](Software-Tracers) | Grid, octree and BVH of our own | Design and implementation |
 | [Data flow](Data-Flow) | Nine diagrams, from the mesh file to the results file | Design and implementation |
-| [Measuring](Measuring) | Correctness checks, benchmark protocol, work counters | Evaluation (method) |
+| [Measuring](Measuring) | Correctness checks, benchmark protocol and runner, work counters, ray inspector | Evaluation (method) |
 | [Results](Results) | One section per step, with its commit | Evaluation |
 | [Lessons](Lessons) | Bugs and surprises | Implementation, discussion |
 | [Related work](Related-Work) | One section per paper | Related work |
@@ -54,6 +54,8 @@ Each decision is a section on the page of its topic. It says what we chose, what
 | [Two bit layouts](The-2012-Format#decision-two-bit-layouts) | The 2012 format |
 | [Normal read once per ray](The-2012-Format#decision-normal-read-once-per-ray) | The 2012 format |
 | [No third layout in step 3](The-2012-Format#decision-no-third-layout-in-step-3) | The 2012 format |
+| [Mipmap as two more encodings](The-2012-Format#decision-mipmap-as-two-more-encodings) | The 2012 format |
+| [Brick size is the box size](The-2012-Format#decision-brick-size-is-the-box-size) | The 2012 format |
 | [Ray queries first](GPU-and-Hardware-RT#decision-ray-queries-first) | GPU and hardware RT |
 | [Pipeline tracer in step 5](GPU-and-Hardware-RT#decision-pipeline-tracer-in-step-5) | GPU and hardware RT |
 | [Plug-ins registered by CMake](Renderer-Architecture#decision-plug-ins-registered-by-cmake) | Renderer architecture |
@@ -64,3 +66,6 @@ Each decision is a section on the page of its topic. It says what we chose, what
 | [Null tracer as floor](Measuring#decision-null-tracer-as-floor) | Measuring |
 | [Results name their commit](Measuring#decision-results-name-their-commit) | Measuring |
 | [Cube-by-cube check](Measuring#decision-cube-by-cube-check) | Measuring |
+| [Warm-up of at least 10 seconds](Measuring#decision-warm-up-of-at-least-10-seconds) | Measuring |
+| [Ray log in the counting variant](Measuring#decision-ray-log-in-the-counting-variant) | Measuring |
+| [Encodings compared with a tolerance](Measuring#decision-encodings-compared-with-a-tolerance) | Measuring |

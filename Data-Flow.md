@@ -4,7 +4,7 @@ This page shows how data moves through the whole project. It starts at a triangl
 
 Diagram 1 shows all parts on one page. Diagrams 2 to 8 each zoom into one part. Diagram 9 shows what each key in the window changes. Read them in order the first time.
 
-The diagrams show the code of step 3 (the working tree on 2026-11-17). Some files of step 3 are on `main` only after step 3 is committed.
+The diagrams show the code of step 3 (commit `12d992c`, 2026-11-17).
 
 ## How to read the diagrams
 
@@ -286,7 +286,7 @@ flowchart TB
     HITS[/"Hit list<br>16 bytes for each ray: distance,<br>primitive, face, attributes"/]
     WORK[/"Work list<br>24 bytes for each ray,<br>only for views 6 to 11"/]
     B2["Barrier: wait until all hits are written"]
-    VIEW{{"View: keys 1 to 9, 0 and -"}}
+    VIEW{{"View: keys 1 to 9, 0, - and ="}}
     SHADE["shade.slang or shade_work.slang"]
     IMAGE[/"Image, 8 bits for each color channel"/]
     PRESENT["Copy to the window,<br>draw the control panel on top"]
@@ -410,15 +410,15 @@ stateDiagram-v2
     Showing --> Showing : Tab switches the tracer [no new data]
     Showing --> Showing : you drag or scroll [new camera only]
     Showing --> Loading : E switches the encoding, B switches the brick size
-    Showing --> Counting : you press 6, 7, 8, 9, 0 or -
-    Counting --> Showing : you press 1 to 5
+    Showing --> Counting : you press 6 to 9, 0, - or =, or right click a pixel
+    Counting --> Showing : you press 1 to 5 (and Esc, if the ray inspector is on)
     Showing --> Measuring : you press M (Measure all)
     Measuring --> Showing : every tracer is measured, or you press M or Esc
     Showing --> [*] : you close the window
 
     Loading : Loading, encode the voxels, upload, prepare all tracers
     Showing : Showing, the timed trace shader runs each frame
-    Counting : Counting, the counting shader runs and writes the work list
+    Counting : Counting, the counting shader runs and writes the work list and the ray log
     Measuring : Measuring, each tracer runs for some frames, the camera stays still
 ```
 
@@ -426,7 +426,7 @@ This diagram is a statechart. A statechart shows the states of a program and the
 
 The important fact: Tab is instant, but E and B are slow. When a scene loads, the window prepares every tracer for it at once. So Tab only picks another tracer that is already ready. E and B change the voxel data itself. Then the renderer encodes the voxels again, uploads them, and prepares every tracer again (diagrams 3 and 4).
 
-In the Counting state, the trace time on the panel is not a result, because the counting shader is slower.
+In the Counting state, the trace time on the panel is not a result, because the counting shader is slower. A right click on a pixel starts the [ray inspector](Measuring#ray-inspector): the counting shader also writes every step of that one ray, and the panel lists them.
 
 Code: [`Interactive.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/Interactive.cpp), [`ControlPanel.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/ControlPanel.cpp).
 

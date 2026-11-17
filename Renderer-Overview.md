@@ -15,6 +15,7 @@ EVERY FRAME
 
 Each stage is timed on the GPU with [timestamp queries](Timestamp-Query).
 
+- [Data flow](Data-Flow): nine diagrams of how data moves through the whole project.
 - [One frame, step by step](Frame-Pipeline): what happens in each frame.
 - [Tracer socket](Tracer-Socket): the one rule all tracers follow (rays in, hits out).
 - [Tracers](Tracers): the tracers that exist.

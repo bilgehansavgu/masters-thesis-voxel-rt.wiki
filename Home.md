@@ -36,6 +36,7 @@ GPU and Vulkan:
 
 ## Renderer
 
+- [Data flow of the whole project](Data-Flow): nine diagrams, from the mesh file to the results file
 - [Renderer overview](Renderer-Overview), [One frame, step by step](Frame-Pipeline)
 - [Tracer socket](Tracer-Socket), [Plug-in system](Plugin-System), [Tracers](Tracers)
 - [Encoding socket](Encoding-Socket)

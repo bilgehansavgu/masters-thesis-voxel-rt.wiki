@@ -37,4 +37,4 @@ In the window, Tab switches the tracer, E switches the encoding, and the keys 1 
 
 Start the [Tracy](https://github.com/wolfpld/tracy/releases) profiler **v0.11.1** (it must match the client version in vcpkg), then start the renderer and click Connect. Tracy shows the steps of each frame on a timeline.
 
-Related: [Benchmark protocol](Benchmark-Protocol), [Code map](Code-Map).
+Related: [Benchmark protocol](Measuring#benchmark-protocol), [Code map](Renderer-Architecture#code-map).

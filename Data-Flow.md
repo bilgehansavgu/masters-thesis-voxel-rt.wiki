@@ -81,11 +81,11 @@ flowchart TB
 
 The project has three phases:
 
-- Offline. The tool `thesis_model` turns a mesh into [voxels](Voxel) once and saves them. A voxel is one small cube of a 3D grid.
-- Load time. The renderer reads the voxels and stores them in the 2012 format ([Paper](Paper-Reichl-2012)). Then it copies them to the GPU, and each [tracer](Tracers) builds its [acceleration structure](Acceleration-Structure). An acceleration structure is an index that tells a ray which bricks it can hit.
-- Every frame. The GPU makes one [ray](Ray) for each pixel, finds the [hit](Hit) of each ray, and turns the hits into colors.
+- Offline. The tool `thesis_model` turns a mesh into [voxels](The-2012-Format#voxel) once and saves them. A voxel is one small cube of a 3D grid.
+- Load time. The renderer reads the voxels and stores them in the 2012 format ([Paper](Related-Work#reichl-et-al-2012)). Then it copies them to the GPU, and each [tracer](Renderer-Architecture#tracers) builds its [acceleration structure](Ray-Tracing-Basics#acceleration-structure). An acceleration structure is an index that tells a ray which bricks it can hit.
+- Every frame. The GPU makes one [ray](Ray-Tracing-Basics#ray) for each pixel, finds the [hit](Ray-Tracing-Basics#hit) of each ray, and turns the hits into colors.
 
-The thesis compares the tracers on one step only: Trace. Everything before and after it is the same for all tracers. That is the [tracer socket](Tracer-Socket).
+The thesis compares the tracers on one step only: Trace. Everything before and after it is the same for all tracers. That is the [tracer socket](Renderer-Architecture#tracer-socket).
 
 ## 2. Offline: from a mesh to a voxel file
 
@@ -114,11 +114,11 @@ flowchart TB
     class OPTS choice
 ```
 
-The command is `thesis_model voxelize`. The [voxelizer](Voxelization) scales the mesh so that its longest side is `--resolution` voxels long. Then it marks which voxels the triangles fill.
+The command is `thesis_model voxelize`. The [voxelizer](The-2012-Format#voxelization) scales the mesh so that its longest side is `--resolution` voxels long. Then it marks which voxels the triangles fill.
 
-The `VoxelModel` is the plainest form of the voxels. It is a list of [bricks](Brick). A brick is a cube of N × N × N voxels (N is 8, 16 or 32). Each brick has one bit for each voxel (1 = filled) and one surface normal for each filled voxel. Only bricks with at least one filled voxel are stored.
+The `VoxelModel` is the plainest form of the voxels. It is a list of [bricks](The-2012-Format#brick). A brick is a cube of N × N × N voxels (N is 8, 16 or 32). Each brick has one bit for each voxel (1 = filled) and one surface normal for each filled voxel. Only bricks with at least one filled voxel are stored.
 
-The file holds this plain form, not the encoded bricks ([decision](Decision-Voxel-File)). So one voxel file feeds every encoding.
+The file holds this plain form, not the encoded bricks ([decision](The-2012-Format#decision-voxel-file-not-brick-file)). So one voxel file feeds every encoding.
 
 A second command, `thesis_model report`, reads a voxel file, encodes it with every encoding, decodes it again, and compares the result with the input. It writes the size of every buffer to a results file.
 
@@ -166,23 +166,23 @@ flowchart TB
     class BSIZE,ENCCHOICE choice
 ```
 
-An encoding is one way to store the voxels for the GPU. The [encoding socket](Encoding-Socket) is the C++ interface that every encoding implements. There are four encodings now. All four use the 2012 format and differ in two choices:
+An encoding is one way to store the voxels for the GPU. The [encoding socket](Renderer-Architecture#encoding-socket) is the C++ interface that every encoding implements. There are four encodings now. All four use the 2012 format and differ in two choices:
 
-| Encoding | Where the normals are | [Min/max mipmap](Min-Max-Mipmap) |
+| Encoding | Where the normals are | [Min/max mipmap](The-2012-Format#minmax-mipmap) |
 |---|---|---|
 | `brick2012_inline` | next to the runs, as in the paper | no |
 | `brick2012_split` | in their own buffer | no |
 | `brick2012_inline_mip` | next to the runs | yes |
 | `brick2012_split_mip` | in their own buffer | yes |
 
-The encoder turns each brick into one primitive. A primitive is one thing that a ray can hit. The tracers see only two facts about it: its box (an [axis-aligned bounding box](Slab-Test), 32 bytes) and its index. What is inside the box stays in `primitiveData`. Only the shader of the encoding reads that data. So a new encoding needs no change in any tracer.
+The encoder turns each brick into one primitive. A primitive is one thing that a ray can hit. The tracers see only two facts about it: its box (an [axis-aligned bounding box](Ray-Tracing-Basics#aabb-and-slab-test), 32 bytes) and its index. What is inside the box stays in `primitiveData`. Only the shader of the encoding reads that data. So a new encoding needs no change in any tracer.
 
 The buffers in `primitiveData`:
 
 - Header: 48 bytes for the whole model: origin, voxel size, brick size, brick count, layout.
 - Brick table: 16 bytes for each brick. Where the brick is and where its data starts in the other buffers.
-- Cells: one cell for each column of the [primary grid](Primary-Grid) of each brick. A cell is empty, a [height cell](Height-Cell) (one voxel, stored in the cell), or a pointer into the indirection buffer.
-- Indirection: the [runs](Run) of columns with more than one voxel. See [indirection buffer](Indirection-Buffer).
+- Cells: one cell for each column of the [primary grid](The-2012-Format#primary-grid) of each brick. A cell is empty, a [height cell](The-2012-Format#height-cell) (one voxel, stored in the cell), or a pointer into the indirection buffer.
+- Indirection: the [runs](The-2012-Format#run) of columns with more than one voxel. See [indirection buffer](The-2012-Format#indirection-buffer).
 - Attributes and mipmap: only in the encodings named in the table above.
 
 If you start the renderer without `--model`, the scene is the box field of step 0 instead. Its kind is `box`, it has no `primitiveData`, and each primitive is a plain box.
@@ -228,11 +228,11 @@ flowchart TB
 
 This is `ITracer::prepare`. Every tracer starts from the same list of boxes. The hardware tracer and the software tracers differ in who builds the structure and who walks it:
 
-- `hardware`: the driver builds a [BVH](BVH) on the GPU ([BLAS and TLAS](BLAS-and-TLAS)). The ray tracing cores walk it. We cannot see its format.
-- `software_grid`: a uniform grid. Each cell has a list of the bricks that touch it. The shader walks it with a [DDA](DDA).
-- `software_octree`: a sparse [octree](Octree). Large empty regions take one step.
+- `hardware`: the driver builds a [BVH](Ray-Tracing-Basics#bvh) on the GPU ([BLAS and TLAS](GPU-and-Hardware-RT#blas-and-tlas)). The ray tracing cores walk it. We cannot see its format.
+- `software_grid`: a uniform grid. Each cell has a list of the bricks that touch it. The shader walks it with a [DDA](Ray-Tracing-Basics#uniform-grid-and-dda).
+- `software_octree`: a sparse [octree](Ray-Tracing-Basics#octree). Large empty regions take one step.
 - `software_bvh`: our own BVH, built on the CPU, walked in the shader.
-- `null`: no structure. It only reads each ray and writes a miss. Its time is the lowest time that any tracer can reach ([decision](Decision-Null-Tracer)).
+- `null`: no structure. It only reads each ray and writes a miss. Its time is the lowest time that any tracer can reach ([decision](Measuring#decision-null-tracer-as-floor)).
 
 `prepare` also returns a `PrepareReport`: the build time and the memory of the structure. The window shows it, and the benchmark writes it into the results file.
 
@@ -266,9 +266,9 @@ flowchart TB
     class SLANGC,KERNELS cpuStep
 ```
 
-A tracer shader asks "what is inside this box?" with the line `import primitive;`. The build puts the folder of one primitive kind on the search path, so that line finds the brick test of that kind. The build does this for each pair of tracer and kind ([decision](Decision-Primitive-Kinds)).
+A tracer shader asks "what is inside this box?" with the line `import primitive;`. The build puts the folder of one primitive kind on the search path, so that line finds the brick test of that kind. The build does this for each pair of tracer and kind ([decision](Renderer-Architecture#decision-primitive-kinds-at-compile-time)).
 
-So the GPU never asks at run time which encoding it reads. Each pair is its own compiled program. The counting variant also writes the [work counters](Work-Counters) of each ray. It is slower, so its times are never results.
+So the GPU never asks at run time which encoding it reads. Each pair is its own compiled program. The counting variant also writes the [work counters](Measuring#work-counters) of each ray. It is slower, so its times are never results.
 
 Code: [`ThesisShaders.cmake`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/cmake/ThesisShaders.cmake), [`TraceKernels.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracing/TraceKernels.cpp).
 
@@ -321,9 +321,9 @@ The CPU computes only the camera. Everything else in a frame stays on the GPU. T
 
 The ray list and the hit list have the same order: hit number i belongs to ray number i. The rays are in the order of the pixels, so the shader can turn hit i into pixel i. A tracer does not use that order. For a tracer, the rays are a flat list.
 
-A barrier is a command that makes the GPU finish one step before the next step reads its output ([Vulkan terms](Vulkan-Terms)). A [timestamp query](Timestamp-Query) measures the GPU time of a step. The benchmark runs this frame without Shade and without the window.
+A barrier is a command that makes the GPU finish one step before the next step reads its output ([Vulkan terms](GPU-and-Hardware-RT#vulkan-terms)). A [timestamp query](Measuring#timestamp-query) measures the GPU time of a step. The benchmark runs this frame without Shade and without the window.
 
-Code: [`FramePipeline.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/FramePipeline.cpp), [`camera_rays.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/workloads/shaders/camera_rays.slang), [`shade.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/resolve/shaders/shade.slang), [`GpuTypes.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/core/include/thesis/core/GpuTypes.h). More detail: [One frame, step by step](Frame-Pipeline).
+Code: [`FramePipeline.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/FramePipeline.cpp), [`camera_rays.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/workloads/shaders/camera_rays.slang), [`shade.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/resolve/shaders/shade.slang), [`GpuTypes.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/core/include/thesis/core/GpuTypes.h). More detail: [One frame, step by step](Renderer-Architecture#one-frame-step-by-step).
 
 ## 7. Inside the trace shader: one ray
 
@@ -355,11 +355,11 @@ flowchart TB
     class WALK,TEST,BRICK,CLOSER,KEEP,FINISH gpuStep
 ```
 
-Two loops are nested here. The outer loop finds bricks: it belongs to the tracer. The inner loop finds voxels inside one brick: it is the [brick test](Brick-Test), and it belongs to the encoding. The same brick test runs inside every tracer, because every tracer calls it through `ClosestHit.test`.
+Two loops are nested here. The outer loop finds bricks: it belongs to the tracer. The inner loop finds voxels inside one brick: it is the [brick test](The-2012-Format#brick-test), and it belongs to the encoding. The same brick test runs inside every tracer, because every tracer calls it through `ClosestHit.test`.
 
 The brick test walks the ray across the primary grid of the brick with a DDA. In each cell, it tests the ray against the voxels of that column. A height cell needs one test. A pointer cell needs one test for each run.
 
-The normal of a voxel is read only once, for the closest hit, after the outer loop ends ([decision](Decision-Attributes-Read-Once)). It goes into the `attributes` field of the hit.
+The normal of a voxel is read only once, for the closest hit, after the outer loop ends ([decision](The-2012-Format#decision-normal-read-once-per-ray)). It goes into the `attributes` field of the hit.
 
 Code: [`closest.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shaders/common/closest.slang), [`brick2012.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shaders/common/brick2012.slang), [`trace_hardware.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/hardware/shaders/trace_hardware.slang), [`trace_software_grid.slang`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracers/software_grid/shaders/trace_software_grid.slang).
 
@@ -395,9 +395,9 @@ flowchart TB
     class OPTS choice
 ```
 
-Each tracer gets the same scene, the same rays and the same camera path. The warm-up exists because a new shader runs slower in its first seconds. The [benchmark protocol](Benchmark-Protocol) has the full rules.
+Each tracer gets the same scene, the same rays and the same camera path. The warm-up exists because a new shader runs slower in its first seconds. The [benchmark protocol](Measuring#benchmark-protocol) has the full rules.
 
-A sink is one place where numbers go. `MetricFanout` gives the same numbers to several sinks, so that the live view and the file always agree. Each results file names the commit of the code ([decision](Decision-Results-Name-Commit)). Without the commit, a number cannot go into the thesis.
+A sink is one place where numbers go. `MetricFanout` gives the same numbers to several sinks, so that the live view and the file always agree. Each results file names the commit of the code ([decision](Measuring#decision-results-name-their-commit)). Without the commit, a number cannot go into the thesis.
 
 Code: [`Benchmark.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/Benchmark.cpp), [`MetricSink.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/metrics/include/thesis/metrics/MetricSink.h), [`JsonReportSink.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/metrics/JsonReportSink.cpp), [`SystemInfo.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/metrics/SystemInfo.cpp).
 
@@ -435,6 +435,6 @@ Code: [`Interactive.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-
 Two tests follow the same paths as the diagrams:
 
 - Round trip. Each encoding must give back the same voxels: `decode(encode(model))` equals `model`. This checks diagram 3.
-- Agreement. The same rays go through every tracer. The hit lists must agree, with at most 1 ray in 10,000 that differs. A CPU test of every voxel cube gives the reference ([decision](Decision-Cube-By-Cube-Check)). This checks diagrams 4, 6 and 7.
+- Agreement. The same rays go through every tracer. The hit lists must agree, with at most 1 ray in 10,000 that differs. A CPU test of every voxel cube gives the reference ([decision](Measuring#decision-cube-by-cube-check)). This checks diagrams 4, 6 and 7.
 
-See [Correctness checks](Correctness-Checks). Code: [`TestEncodings.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/tests/TestEncodings.cpp), [`TestAgreement.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/tests/TestAgreement.cpp).
+See [Correctness checks](Measuring#correctness-checks). Code: [`TestEncodings.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/tests/TestEncodings.cpp), [`TestAgreement.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/tests/TestAgreement.cpp).

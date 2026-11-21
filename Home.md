@@ -22,7 +22,7 @@ Scope:
 
 ## Where the work stands
 
-Steps 0 to 2 of the [Roadmap](Roadmap) are done, and step 3 is built. The renderer shows Lucy in four encodings of the 2012 format (two bit layouts, each with and without the min/max mipmap), with the hardware tracer and three software tracers (grid, octree, BVH). A clean run of the step 3 ablation is still open ([Roadmap](Roadmap#step-3-make-each-tracer-as-fast-as-possible)). The window shows the work of each ray, and the ray inspector lists every step of one ray ([Measuring](Measuring#ray-inspector)). Step 4 (level of detail) is next.
+Steps 0 to 2 of the [Roadmap](Roadmap) are done, and step 3 is built. The renderer shows Lucy in four encodings of the 2012 format (two bit layouts, each with and without the min/max mipmap), with the hardware tracer and three software tracers (grid, octree, BVH). A clean run of the step 3 ablation is still open ([Roadmap](Roadmap#step-3-make-each-tracer-as-fast-as-possible)). The window shows the work of each ray, and the ray inspector lists every step of one ray ([Measuring](Measuring#ray-inspector)). Every setting of an experiment can be switched in the window, and the window writes the command that reproduces its frame ([Reproducing a frame](Measuring#reproducing-a-frame)). The [ray order](Measuring#ray-order) for the clean rerun is still to be chosen. Step 4 (level of detail) is next.
 
 ## Pages
 
@@ -60,6 +60,8 @@ Each decision is a section on the page of its topic. It says what we chose, what
 | [Pipeline tracer in step 5](GPU-and-Hardware-RT#decision-pipeline-tracer-in-step-5) | GPU and hardware RT |
 | [Plug-ins registered by CMake](Renderer-Architecture#decision-plug-ins-registered-by-cmake) | Renderer architecture |
 | [Primitive kinds at compile time](Renderer-Architecture#decision-primitive-kinds-at-compile-time) | Renderer architecture |
+| [Encodings shown by their settings](Renderer-Architecture#decision-encodings-shown-by-their-settings) | Renderer architecture |
+| [Docked window layout](Renderer-Architecture#decision-docked-window-layout) | Renderer architecture |
 | [Grid from boxes](Software-Tracers#decision-grid-from-boxes) | Software tracers |
 | [Octree design](Software-Tracers#decision-octree-design) | Software tracers |
 | [Own BVH builder](Software-Tracers#decision-own-bvh-builder) | Software tracers |

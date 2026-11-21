@@ -44,6 +44,7 @@ Each term in one or two sentences. The link goes to the section that explains it
 | [Ray casting](Ray-Tracing-Basics#ray-casting) | One ray per pixel, the closest hit gives the color. |
 | [Ray inspector](Measuring#ray-inspector) | The part of the window that lists every step of one ray: nodes, bricks, mipmap squares, cells, runs, hit. |
 | [Ray log](Measuring#ray-inspector) | The buffer in which the counting variant writes the steps of one chosen ray. |
+| [Ray order](Measuring#ray-order) | Where the ray of each pixel sits in the ray list: row by row, or in tiles of 8 x 4 pixels per warp. |
 | [Ray query](GPU-and-Hardware-RT#ray-query-or-ray-tracing-pipeline) | A loop in our own shader in which the hardware returns the next candidate box. |
 | [Ray tracing pipeline](GPU-and-Hardware-RT#ray-query-or-ray-tracing-pipeline) | The GPU calls separate shaders of ours for each candidate, hit and miss. |
 | [RT cores](GPU-and-Hardware-RT#hardware-ray-tracing) | Circuits on the GPU that walk a BVH. |

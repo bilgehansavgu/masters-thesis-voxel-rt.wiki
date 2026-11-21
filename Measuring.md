@@ -12,7 +12,7 @@ A speed comparison has no value if one tracer gives wrong answers. These checks 
 
 **Tests:**
 
-- **Agreement test** (`all tracers agree on the box field`): the same 307,200 rays from five camera positions go through every tracer that finds hits. The [hits](Ray-Tracing-Basics#hit) must match: same primitive, same distance, same face. Code: [`TestAgreement.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/tests/TestAgreement.cpp).
+- **Agreement test** (`all tracers agree on the box field`): the same 307,200 rays from five camera positions go through every tracer that finds hits. The [hits](Ray-Tracing-Basics#hit) must match: both miss, or both hit at the same distance within a relative tolerance of 1e-4 and on the same face. At most 1 ray in 10,000 may differ (a ray that grazes an edge can round differently), and at most 1 in 1,000 may hit a different primitive at the same distance (two touching surfaces: both answers are correct). The rule is written once, in [`HitComparison.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/core/include/thesis/core/HitComparison.h), and the fixed-view comparison of the window uses it too. Code: [`TestAgreement.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/tests/TestAgreement.cpp).
 - **Known-answer test** (`tracers return hand-computed hits`): nine rays whose answers were computed by hand, including rays along an axis and rays limited by `tMin` or `tMax`. This finds bugs that all tracers share, because they all use the same primitive test.
 - **Layout test** (`shared structs have the same layout in C++ and in every shader`): Ray, Hit, RayWork, RayLogEntry, Aabb, the BVH node and the two structs of the brick buffers exist in C++ and in Slang. The shader compiler reports the offset of each field; the test compares them with C++ `offsetof`. Code: [`TestShaderLayouts.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/tests/TestShaderLayouts.cpp).
 - **Binding range test**: the scene rejects primitive data outside bindings 9 to 15.
@@ -56,7 +56,7 @@ The benchmark (`thesis_renderer.exe --benchmark`) follows a fixed method, so tha
 3. **Median of repeats.** The camera makes `--repeats` full orbits (default 5) of 240 frames each. The orbit starts at yaw 35 and pitch 30 degrees, at the distance that shows the whole scene. The option `--camera <yaw> <pitch> <factor>` changes the start and the distance, and the results file records it. The reported value is the median of the repeat medians, so one slow frame does not move it. The GPU clock is recorded after each repeat.
 4. **Everything recorded.** Each results file (`results/<time>_<tracer>_<encoding>.json`) stores the GPU, driver, clocks, temperature, power draw and limit, charger state, Windows power plan and mode, memory use, the build configuration, the git commit, every frame time, and what the driver made of the timed shader, for example its register count (`run.prepare.shader_statistics`) ([decision](#decision-results-name-their-commit)).
 5. **Validation off.** The `--validation` flag is for correctness only; it slows the GPU.
-6. **A floor to subtract.** The null tracer measures the cost of moving rays and hits through memory ([decision](#decision-null-tracer-as-floor)). The benchmark prints each tracer's time above this floor.
+6. **A baseline, not a floor to subtract.** The null tracer measures the cost of moving rays and hits through memory ([decision](#decision-null-tracer-as-floor)). The thesis number is the raw trace time. The time above the null tracer is a hint only: the GPU reads memory and searches at the same time, so the difference is not the cost of the search. Never divide two "above null" times.
 7. **Work counted after the timing.** After the timed repeats of a tracer, the benchmark runs the counting variant of its shader from 8 points of the orbit. The results file gets the work counters: the share of rays that hit, the structure steps, bricks, mipmap cells, cells and runs for each ray, and the rays by the largest mipmap square that they skipped. This pass is not timed.
 
 **Rules for thesis numbers:**
@@ -81,7 +81,15 @@ python scripts/run_benchmarks.py scripts/ablation_step3.json
 python scripts/run_benchmarks.py --table-only results/<folder>
 ```
 
-The options of the script come before the plan file. Everything after the plan goes to the benchmark.
+The options of the script come before the plan file. Everything after the plan goes to the benchmark. A plan may list `ray_orders` (default: rows only); the ray orders of one case run one after the other, and the table has a ray order column.
+
+## Ray order
+
+The ray order says where the ray of each pixel sits in the ray list. The GPU traces 32 neighbouring rays of the list together, as one [warp](GPU-and-Hardware-RT#how-a-gpu-runs-a-program). With `rows` (the default) these are 32 pixels of one row; with `tiles` they are a tile of 8 x 4 pixels. The image is the same either way; only the speed can change, because rays of a tile go to more similar places and read more similar memory.
+
+It is a setting of the workload, not of a tracer: every tracer gets the same list. `--ray-order rows|tiles`, the Rays section of the window, and the results file (`ray_order`) all name it. The rule is written once, in [`RayOrder.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/shared/include/thesis/shared/RayOrder.h), and [`TestRayOrder.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/tests/TestRayOrder.cpp) checks that every pixel has exactly one ray.
+
+A first run (2026-11-20, GPU idle, not yet a thesis run) showed that the order changes the hardware-to-software ratio: from the close camera, tiles were faster for every tracer, much more for the software tracers than for the hardware tracer on Lucy 8192. Which order the thesis uses is open; the clean rerun of step 3 ([`rerun_step3.json`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/scripts/rerun_step3.json)) waits for that choice.
 
 ## Work counters
 
@@ -120,6 +128,10 @@ The ray inspector shows every step of one ray, in the order in which the tracer 
 
 The panel lists the steps: the cells or nodes of the search structure, each primitive that the ray was tested against, and inside each brick the mipmap squares (with their lowest and highest voxel, and whether the ray skipped them), the cells (with their kind) and the runs (with whether the ray meets them), then the voxel that was hit and the result. Each step has the distance `t` at which it begins. A check box keeps only the hits and the skipped squares. "Copy as text" puts the list on the clipboard. Above the list, the panel adds up the steps: the work counters of this one ray.
 
+The **Inspector** of the window turns the same log into a short walk in plain words: the ray, the search (the grid cells, octree cubes or BVH boxes that the ray visited, drawn on the model; for the hardware tracer only the bricks that the GPU handed to the brick test), the brick, the columns inside it, and the voxel that was hit. **Show the search structure** draws a horizontal cut through the structure of the tracer. Each tracer describes its own structure as plain shapes (`ITracer::diagram`), made with the same builder as its structure on the GPU, and the window only draws them. A test checks that the diagram describes every structure step that the work counters count. Code: [`RayLesson.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/RayLesson.cpp), [`StructureView.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/StructureView.cpp), [`StructureDiagram.h`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/tracing/include/thesis/tracing/StructureDiagram.h).
+
+**Fixed-view comparison.** The Compare view tab of the Measurements window (or `--compare-skipping` on the command line) runs the benchmark protocol twice at one camera: skipping off and on, or two tracers. Both runs trace one frozen buffer of camera rays; the second run checks that its rays are byte for byte the rays of the first. The hits are compared with the rule of the agreement test. Both results files land in one folder, and the second one has a `hit_comparison` object.
+
 The same list without a window:
 
 ```bash
@@ -147,6 +159,17 @@ A primitive test with no step below it is a brick whose box around its filled vo
 
 The inspector runs the counting variant, so the table of the tracers gets no time while it is on.
 
+## Reproducing a frame
+
+Every setting of an experiment can be switched in the window, and the window can write the command that reproduces what it shows. So a picture or a number seen in the window can be made again without the window, and a reader of the thesis can run the same command.
+
+- The **status bar** always shows model, encoding settings, brick size, ray order, camera, tracer, view and trace time.
+- The **Command** tab of the Measurements window copies two commands. *Screenshot* writes the frame on screen to `frame.png`, with the exact camera (`--exact-camera`), the view and its colour scale or light. *Benchmark* measures the scene with the [benchmark protocol](#benchmark-protocol): an orbit when the camera stands at a camera preset of the plan, else a fixed view at this camera.
+- The window and the command line read the same options with one parser ([`CommandLine.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/CommandLine.cpp)), and one function turns the window state into options ([`WindowCommand.cpp`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/src/app/WindowCommand.cpp)). Floats are written so that they read back as the same float.
+- **The check:** `--self-test` uses every switch of the window once, then sets a frame far from the defaults (split layout with mipmap, bricks of 8, tiles, close camera, a software tracer, a work view), writes its screenshot command, reads it back, renders it, and compares it with the window's frame pixel by pixel. Exit code 3 if one pixel differs. On 2026-11-21: 0 of 2,073,600 pixels.
+
+Limit: the light is written in degrees, and degrees to radians and back can change the last bit, so a frame with a moved light may differ in a few pixels. The check uses the default light.
+
 ## Decisions
 
 ### Decision: null tracer as floor
@@ -163,6 +186,8 @@ Status: accepted · Date: 2026-11-10
 - *No baseline.* Then a small search cost cannot be seen at all.
 
 **Consequences.** The first result shows why this matters: on the box field, the hardware tracer is only 0.003 ms above the floor, so step 0 measures memory traffic, not search ([Results: step 0](Results#step-0-box-field)).
+
+**Revised 2026-11-20: raw trace time is the thesis number.** At 1920 x 1080 the null tracer moves 99.5 MB per frame (32 bytes per ray, 16 per hit) in 0.451 ms, about 221 GB/s, close to the 256 GB/s peak of the laptop GPU: it is a memory bandwidth test. A GPU overlaps memory traffic of some threads with the search of others, so "time above null" is not the cost of the search, and the ratio of two small above-null times is fragile (Lucy 2048, standard orbit: null 0.451 ms, hardware 0.487 ms, difference 0.037 ms). The null tracer stays as a baseline that shows how much of a time is ray and hit traffic; the window shows "above baseline" as a hint only.
 
 ### Decision: results name their commit
 

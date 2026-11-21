@@ -55,9 +55,16 @@ class ITracer {
 
     // For diagnosis, never timed: the same search, and the work of each ray goes to `work`.
     virtual bool countsWork() const { return false; }
-    virtual void traceCounting(VkCommandBuffer cmd, const RayBatch& batch, const gpu::Buffer& work);
+    virtual void traceCounting(VkCommandBuffer cmd, const RayBatch& batch, const WorkOutput& work);
+    virtual bool countsStructureSteps() const { return countsWork(); } // false for hardware: the GPU hides its BVH walk
+
+    // For the window: what people read, and the search structure as plain shapes.
+    virtual TracerText text() const = 0;
+    virtual std::unique_ptr<IStructureDiagram> diagram(const DiagramInput& input) const { return nullptr; }
 };
 ```
+
+The window never asks for a tracer by name. Each tracer answers these questions about itself, so a new tracer appears in the window, the benchmark and the tests without a change to their code. The test `architecture_check` fails if a tracer or encoding name is written in code outside the plugin's own folder ([`ARCHITECTURE.md`](https://github.com/bilgehansavgu/masters-thesis-voxel-rt/blob/main/Renderer/ARCHITECTURE.md)).
 
 Why one socket:
 
@@ -99,10 +106,12 @@ An encoding provides:
 - `decode`: scene in, voxel model out. It uses only the buffers.
 - `analyze`: extra numbers for reports that are too slow for every `encode`.
 - A name. The name is also the primitive kind: the folder `shaders/primitives/<name>/` holds the shader code that reads the buffers ([decision](#decision-primitive-kinds-at-compile-time)).
+- `settings`: the design choices that make the encoding, as (setting, value) pairs for people, for example ("Layout", "inline") and ("Mipmap", "on"). No two encodings have the same list ([decision](#decision-encodings-shown-by-their-settings)).
+- `skipsEmptySpace` and `skippingTwin`: whether the brick test skips empty space, and the encoding with the same bricks and skipping the other way. The fixed-view comparison uses them.
 
-The encodings today are `brick2012_inline` (the attributes next to the heights, as in the paper) and `brick2012_split` (the attributes in their own buffer). Their bits are in [Bit layouts](The-2012-Format#bit-layouts). The shader code of both runs the same brick test; each adds four small functions that say where its bits are.
+The encodings today are `brick2012_inline` (the attributes next to the heights, as in the paper) and `brick2012_split` (the attributes in their own buffer), each without and with the [min/max mipmap](The-2012-Format#minmax-mipmap): four encodings, settings Layout inline/split and Mipmap off/on. Their bits are in [Bit layouts](The-2012-Format#bit-layouts). The shader code of all four runs the same brick test; each layout adds four small functions that say where its bits are.
 
-How the renderer uses it: the renderer reads a voxel file and keeps the voxel model in memory. It encodes the model with the selected encoding and uploads the buffers. In the window, the key E or the panel selects another encoding. The renderer then frees the old buffers, encodes again, and builds the search structures again. The panel shows the size of each buffer and the bits for each voxel of the encoding on screen.
+How the renderer uses it: the renderer reads a voxel file and keeps the voxel model in memory. It encodes the model with the selected encoding and uploads the buffers. In the window, one switch per setting (built by `EncodingChoices` from the lists of `settings`) or the key E selects another encoding. The renderer then builds the new scene on a worker thread, frees the old buffers, uploads the new ones and builds the search structures again. The Memory tab shows the size of each buffer and the bits for each voxel of each encoding at the current brick size.
 
 A new encoding is a plug-in, like a tracer. The test, the report tool, the benchmark and the panel find it through the registry.
 
@@ -154,7 +163,7 @@ All paths are under [`Renderer/`](https://github.com/bilgehansavgu/masters-thesi
 | `src/workloads` | Ray generators (camera rays now, shadow rays later) | tracing |
 | `src/resolve` | Hits to colors | tracing |
 | `src/metrics` | Where numbers go: Tracy, JSON results, system state | core |
-| `src/app` | Window, control panel with the [ray inspector](Measuring#ray-inspector), presenter, benchmark, [frame pipeline](#one-frame-step-by-step) | everything |
+| `src/app` | Window with docked areas (`ControlPanel*.cpp`: settings, [inspector](Measuring#ray-inspector), measurements, status bar), presenter, benchmark, screenshot, the command line and [Copy as command](Measuring#reproducing-a-frame) (`CommandLine`, `WindowCommand`), [frame pipeline](#one-frame-step-by-step) | everything |
 | `shared` | Headers that both C++ and shaders include (binding slots, bits of the brick format, bits of a hit, octree and BVH nodes, the ray log) | |
 | `shaders/common` | Shader code that several shaders share: formats (`types.slang`), the [brick test](The-2012-Format#brick-test) (`brick2012.slang`), the two bit layouts (`brick2012_inline.slang`, `brick2012_split.slang`), the stored mipmap (`brick2012_mipmap.slang`), the closest hit of a ray (`closest.slang`), the [work counters](Measuring#work-counters) and the ray log (`work.slang`), normals | |
 | `shaders/primitives/<kind>` | What is inside a primitive's box. For a brick layout: where its bits are | |
@@ -217,3 +226,33 @@ Since step 2, a kind provides two functions. `intersectPrimitive` finds the hit 
 
 - Adding the 2012 brick was a new folder, not a change to the tracers.
 - The number of compiled shaders is tracers × kinds × 2. The second copy of each is the counting variant ([Work counters](Measuring#work-counters)).
+
+### Decision: encodings shown by their settings
+
+Status: accepted · Date: 2026-11-21
+
+**Context.** The window offered four combined names (`brick2012_inline`, `_split`, `_inline_mip`, `_split_mip`). The two things the thesis varies, the memory layout and the mipmap, were hidden inside a name, and the app must not name an encoding ([plug-in system](#plug-in-system)).
+
+**Decision.** Each encoding describes itself with `IEncoding::settings()`, a list of (setting, value) pairs. `encoding::EncodingChoices` collects the lists of all registered encodings, builds one switch per setting, and picks the encoding that has the chosen value and keeps as many of the other settings as it can. The window shows the switches; the encoding name appears only in tooltips and commands. Tests check that no two encodings have the same settings, that an encoding and its skipping twin differ in exactly one setting, and that the switches reach every encoding.
+
+**Rejected:**
+
+- *Read the settings from the name* (a `_mip` suffix). It ties the app to one naming scheme of one plug-in.
+- *A fixed Layout and Mipmap control in the app.* A new encoding with another setting would need a change to the app.
+
+**Consequences.** A new encoding with a new setting (for example a third layout) gets its switch in the window without a change to the app.
+
+### Decision: docked window layout
+
+Status: accepted · Date: 2026-11-21
+
+**Context.** The window had one floating panel with three tabs. Settings, explanations and measurements were mixed, the same idea had two names ("search method", "tracer"), and the panel code was one file of about 1,760 lines.
+
+**Decision.** Dear ImGui docking (vcpkg feature `docking-experimental`): Settings left, in the order a ray meets them (Scene, Encoding, Rays, Search, Output); the image in the middle, in the empty central node, with its colour bar on it; the Inspector right; Measurements under the image; a status bar under everything. The presenter draws the image into the central node, and picking and overlays use the same rectangle. One file per window. One name per idea, labels with values and units, explanations only in `(?)` tooltips. A plain tool style: neutral greys, square corners, colour only for the selection, problems and the highlight of a ray.
+
+**Rejected:**
+
+- *Plain windows placed by code each frame.* No dependency change, but the user cannot resize or move the areas.
+- *A layout saved in an `.ini` file.* The layout is built in code at each start, so every run looks the same.
+
+**Consequences.** The screenshots of the renderer did not change by one byte; only the window around them did.

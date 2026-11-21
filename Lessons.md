@@ -4,6 +4,16 @@ This page holds the bugs and surprises that taught us something, newest first. E
 
 Thesis chapter: implementation, discussion.
 
+## A check that passes for the wrong reason
+
+Date: 2026-11-21.
+
+**What happened.** The window self-test renders its own frame again from the command that "Copy as command" writes and compares the two pixel by pixel ([Reproducing a frame](Measuring#reproducing-a-frame)). The first version passed with 0 differing pixels. But the tracer of that frame was the null tracer: it writes a miss for every ray, so both images were empty background, and nearly every mistake in the command would still pass.
+
+**Fix.** The check now picks a tracer that finds hits and counts work, and sets every other setting away from its default (split layout with mipmap, bricks of 8, tiles, close camera, a work view). It still passes with 0 differing pixels.
+
+**Lesson.** Before trusting a green check, look at what it compared. A check on an empty or default case proves little; set the case far from the defaults, so that a wrong value shows.
+
 ## The mipmap did not make the walk faster
 
 Date: 2026-11-17. The times below come from a laptop with other programs open. They show a direction, not thesis numbers. A clean run must confirm them.
